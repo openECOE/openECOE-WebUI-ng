@@ -455,7 +455,45 @@ export class PlannerComponent implements OnInit {
     return students;
   }
 
+  /**
+   * Shows an error with the real number of students still without planner.
+   * If it cannot be obtained, the message has no number.
+   */
+  private async showAssignmentError(knownCount?: number) {
+    let count = knownCount;
+    if (count === undefined) {
+      try {
+        count = (await this.getStudents()).total;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    if (typeof count === 'number') {
+      this.message.createErrorMsg(this.translate.instant('AUTO_ASSINGMENT_ERROR', {totalStudents: count}));
+    } else {
+      this.message.createErrorMsg(this.translate.instant('AUTO_ASSINGMENT_ERROR_GENERIC'));
+    }
+  }
+
+  /**
+   * Reloads rounds/shifts and the count of students, ignoring failures.
+   */
+  private async refreshScreen(): Promise<boolean> {
+    try {
+      await this.loadRoundsShifts();
+      await this.checkStudentCapacity();
+      return true;
+    } catch (err) {
+      console.error(err);
+      return false;
+    }
+  }
+
   async autoCreatePlanners() {
+    if (this.loading) {
+      return;
+    }
+
     const batchSize = 10;
     this.loading = true;
 
@@ -469,14 +507,25 @@ export class PlannerComponent implements OnInit {
           this.createAllPlanners(),
           Station.query<Station>({ where: { ecoe: this.ecoeId } })
         ]) as [Planner[], Station[]];
+      } catch (err) {
+        console.error(err);
+        this.message.createErrorMsg(this.translate.instant('AUTO_ASSINGMENT_READ_ERROR'));
+        await this.refreshScreen();
+        return;
+      }
+
+      try {
         students = await this.getAllUnassignedStudents();
       } catch (err) {
         console.error(err);
         this.message.createErrorMsg(this.translate.instant('AUTO_ASSINGMENT_READ_ERROR'));
+        // Planners may have been created: refresh the screen
+        await this.refreshScreen();
         return;
       }
 
       if (students.length === 0) {
+        await this.refreshScreen();
         this.message.createWarningMsg(this.translate.instant('AUTO_ASSINGMENT_NONE'));
         return;
       }
@@ -494,29 +543,26 @@ export class PlannerComponent implements OnInit {
         }
       });
 
-      let failed = false;
+      let rejected = 0;
       for (let i = 0; i < pairs.length; i += batchSize) {
         const results = await Promise.allSettled(
           pairs.slice(i, i + batchSize).map(p => this.assignStudentToPlanner(p.student, p.planner))
         );
-        if (results.some(r => r.status === 'rejected')) {
-          failed = true;
-        }
+        rejected += results.filter(r => r.status === 'rejected').length;
       }
 
-      await this.loadRoundsShifts();
-      await this.checkStudentCapacity();
+      const refreshed = await this.refreshScreen();
 
-      if (failed) {
-        this.message.createErrorMsg(
-          this.translate.instant('AUTO_ASSINGMENT_ERROR', {totalStudents: this.totalStudents}));
-      } else {
+      if (rejected > 0) {
+        await this.showAssignmentError(rejected);
+      } else if (refreshed) {
         this.warningMessage();
+      } else {
+        await this.showAssignmentError();
       }
     } catch (err) {
       console.error(err);
-      this.message.createErrorMsg(
-        this.translate.instant('AUTO_ASSINGMENT_ERROR', {totalStudents: this.totalStudents}));
+      await this.showAssignmentError();
     } finally {
       this.loading = false;
     }
