@@ -440,38 +440,86 @@ export class PlannerComponent implements OnInit {
     );
   }
 
+  /**
+   * Reads every page of students without planner, before any of them is assigned.
+   */
+  private async getAllUnassignedStudents(): Promise<Student[]> {
+    const first = await this.getStudents();
+    const students: Student[] = [...first['items']];
+
+    for (let i = 2; i <= first.pages; i += 1) {
+      const page = await this.getStudents(i);
+      students.push(...page['items']);
+    }
+
+    return students;
+  }
+
   async autoCreatePlanners() {
+    const batchSize = 10;
     this.loading = true;
-  
-    const [listPlanners, listStations, pageStudents] = await forkJoin(
-      from(this.createAllPlanners()),
-      from(Station.query<Station>({ where: { ecoe: this.ecoeId } })),
-      from(this.getStudents())
-    ).toPromise();
-  
-    const promises = [];
-  
-    for (let i = 1; i <= pageStudents.pages; i += 1) {
-      // Load next Students page
-      const page = await pageStudents.changePageTo(i);
-      page['items'].forEach(student => {
-        const freePlanner = listPlanners.find(value => (value.students ? value.students.length : 0) < listStations.length);
+
+    try {
+      let students: Student[];
+      let listPlanners: Planner[];
+      let listStations: Station[];
+
+      try {
+        [listPlanners, listStations] = await Promise.all([
+          this.createAllPlanners(),
+          Station.query<Station>({ where: { ecoe: this.ecoeId } })
+        ]) as [Planner[], Station[]];
+        students = await this.getAllUnassignedStudents();
+      } catch (err) {
+        console.error(err);
+        this.message.createErrorMsg(this.translate.instant('AUTO_ASSINGMENT_READ_ERROR'));
+        return;
+      }
+
+      if (students.length === 0) {
+        this.message.createWarningMsg(this.translate.instant('AUTO_ASSINGMENT_NONE'));
+        return;
+      }
+
+      // Pair each student with a free planner (in memory) before saving
+      const pairs: { student: Student, planner: Planner }[] = [];
+      students.forEach(student => {
+        const freePlanner = listPlanners.find(value => {
+          const assigned = (value.students ? value.students.length : 0)
+            + pairs.filter(p => p.planner === value).length;
+          return assigned < listStations.length;
+        });
         if (freePlanner) {
-          promises.push(this.assignStudentToPlanner(student, freePlanner));
+          pairs.push({student, planner: freePlanner});
         }
       });
+
+      let failed = false;
+      for (let i = 0; i < pairs.length; i += batchSize) {
+        const results = await Promise.allSettled(
+          pairs.slice(i, i + batchSize).map(p => this.assignStudentToPlanner(p.student, p.planner))
+        );
+        if (results.some(r => r.status === 'rejected')) {
+          failed = true;
+        }
+      }
+
+      await this.loadRoundsShifts();
+      await this.checkStudentCapacity();
+
+      if (failed) {
+        this.message.createErrorMsg(
+          this.translate.instant('AUTO_ASSINGMENT_ERROR', {totalStudents: this.totalStudents}));
+      } else {
+        this.warningMessage();
+      }
+    } catch (err) {
+      console.error(err);
+      this.message.createErrorMsg(
+        this.translate.instant('AUTO_ASSINGMENT_ERROR', {totalStudents: this.totalStudents}));
+    } finally {
+      this.loading = false;
     }
-  
-    Promise.all(promises).then(() => {
-      this.loadRoundsShifts().then(() => {
-        this.checkStudentCapacity().then(() => {
-          this.warningMessage();
-          this.loading = false;
-        });
-      });
-    });
-  
-    this.loading = false;
   }
 
   assignStudentToPlanner(itemStudent: Student, itemPlanner: Planner): Promise<any> {
