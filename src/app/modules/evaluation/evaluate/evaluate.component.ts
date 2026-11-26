@@ -91,14 +91,15 @@ export class EvaluateComponent implements OnInit {
           round: +this.roundId,
           shift: +this.shiftId
         }
-      }
+      },
+      {skip: ['ecoe']}
     ).then((result: Planner[]) => {
       return (result && result.length > 0)
         ? new Promise(resolve => resolve(
           Student.query({
             where: {planner: result[0].id},
             sort: {plannerOrder: false}
-          })
+          }, {skip: ['ecoe']})
         ))
         : new Promise(resolve => resolve([]));
     });
@@ -119,7 +120,8 @@ export class EvaluateComponent implements OnInit {
         perPage: 100,
         page: page
       }, {
-        paginate: true
+        paginate: true,
+        skip: ['ecoe']
       })
         .then(async (answers) => {
           let _answerList = [...answers['items']];
@@ -240,8 +242,9 @@ export class EvaluateComponent implements OnInit {
 
   getParentStation() {
     if (this.station.parentStation !== null && !this.station.parentStation.name) {
-      Station.fetch<Station>(getPotionID(this.station.parentStation['$uri'], '/stations'))
-        .then(parentStation => this.station.parentStation = parentStation);
+      Station.fetch<Station>(getPotionID(this.station.parentStation['$uri'], '/stations'), {skip: ['ecoe']})
+        .then(parentStation => this.station.parentStation = parentStation)
+        .catch(err => console.warn('[EvaluateComponent] getParentStation()', err));
     }
   }
 

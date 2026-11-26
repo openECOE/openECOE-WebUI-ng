@@ -485,7 +485,7 @@ export class QuestionsService {
       sort: {order: false}
     }, {
       cache: false,
-      skip: []
+      skip: ['ecoe']
     })
       .then((qblocks: Block[]) => {
         for (const qblock of qblocks) {
@@ -495,7 +495,7 @@ export class QuestionsService {
           }, {
             paginate: false,
             cache: false,
-            skip: ['area']
+            skip: ['area', 'ecoe']
           })
             .then((questions: Question[]) => {
               questionsByBlock.push({

@@ -250,7 +250,7 @@ export class Answer extends Item {
 
   update(data?: any, options?: ItemUpdateOptions): Promise<this> {
     data.answer_schema = this.answerSchema;
-    return super.update(data, options);
+    return super.update(data, {skip: ['ecoe'], ...options});
   }
 }
 
