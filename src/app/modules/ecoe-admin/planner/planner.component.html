@@ -156,6 +156,22 @@
                 nzShowIcon>
     </nz-alert>
     </nz-drawer>
+    <nz-drawer
+    [nzClosable]="true"
+    [nzVisible]="importErrors.length > 0"
+    nzPlacement="right"
+    [nzTitle]="'ERRORS' | translate"
+    (nzOnClose)="clearImportResult()"
+    [nzWidth]="540">
+      <nz-alert nzType="error" nzShowIcon style="margin-bottom: 8px;"
+                [nzMessage]="importErrorMessage"></nz-alert>
+      <nz-alert *ngFor="let error of importErrors"
+                nzType="error"
+                nzShowIcon
+                [nzMessage]="'IMPORT_ROW' | translate:{row: error.row}"
+                [nzDescription]="error.message">
+      </nz-alert>
+    </nz-drawer>
   </ng-container>
 </nz-content>
 

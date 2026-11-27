@@ -362,5 +362,8 @@
   "ERROR_CLONING_ECOE": "Error al duplicar la ECOE",
   "ERROR_IMPORTING_PLANNER": "Error al importar los planificadores",
   "ERROR_IMPORTING_PLANNER_TYPE": "El contexto actual no es un ECOE válido para la importación",
-  "PLANNER_IMPORTED_SUCCESS": "Importación completada"
+  "PLANNER_IMPORTED_SUCCESS": "Importación completada",
+  "PLANNER_IMPORTED_STUDENTS": "{{count}} estudiantes asignados",
+  "IMPORT_ROW": "Fila {{row}}",
+  "ERROR_EXPORTING_PLANNER": "No se ha podido exportar el planificador"
 }
