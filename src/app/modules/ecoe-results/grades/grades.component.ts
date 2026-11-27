@@ -75,12 +75,12 @@ export class GradesComponent implements OnInit {
     });
   }
 
-  private showError(error: any) {
+  private showError(error: any, fallbackKey: string = "ERROR_RESULTS_LOAD") {
     console.error(error);
     this.cargarByArea = false;
     this.messages.createApiErrorMsg(
       error,
-      this.translate.instant("ERROR_RESULTS_LOAD")
+      this.translate.instant(fallbackKey)
     );
   }
 
@@ -136,7 +136,7 @@ export class GradesComponent implements OnInit {
             body = undefined;
           }
         }
-        this.showError({ error: body });
+        this.showError({ error: body }, "ERROR_RESULTS_DOWNLOAD");
       });
   }
 

@@ -364,22 +364,31 @@ export class GenerateReportsComponent implements OnInit {
     this.router.navigate(["/ecoe/" + this.ecoeId + "/results"]).finally();
   }
 
-  saveTemplate(): void {
+  async saveTemplate(): Promise<boolean> {
     const htmlString = this.editorContent;
     const htmlContent = '<html><head><meta charset="UTF-8"><style>body { margin: 24px 40px; padding: 10px; line-height: 1.0; } table { border: 1px solid #000; border-collapse: collapse; } table th, table td { border: 1px solid #000; padding: 5px; } table p { margin: 0; }</style></head><body>' + htmlString + '</body></html>';
-  
-    from(this.template.createTemplate(this.ecoe, htmlContent)).subscribe(() => {
+
+    try {
+      await this.template.createTemplate(this.ecoe, htmlContent);
       console.log('Plantilla guardada exitosamente');
       this.createMessage('success');
-    });
+      return true;
+    } catch (error) {
+      console.error('Error al guardar la plantilla:', error);
+      this.messages.createApiErrorMsg(error, this.translate.instant('ERROR_SAVE_TEMPLATE'));
+      return false;
+    }
   }
 
   createMessage(type: string): void {
     this.message.create(type, this.translate.instant('TEMPLATE_SAVED'));
   }
 
-  generateResult() {
-    this.saveTemplate();
+  async generateResult() {
+    // Primero se guarda la plantilla; solo si va bien se lanza la generación
+    if (!(await this.saveTemplate())) {
+      return;
+    }
     this.generarReportes(this.ecoeId)
       .then(() => {
         this.router.navigate(["/ecoe/" + this.ecoeId + "/results"]).finally();
