@@ -42,6 +42,8 @@ export class PlannerComponent implements OnInit {
 
   logPromisesERROR: any[] = [];
   totalStudents: number;
+  importErrors: { row: number, message: string }[] = [];
+  importErrorMessage = '';
 
   @ViewChild('fileInputXLSX') fileInputXLSXRef!: ElementRef;
 
@@ -656,29 +658,66 @@ export class PlannerComponent implements OnInit {
       },
     (error) => {
       console.error("Error al exportar el fichero XLSX:", error);
-      this.message.createErrorMsg(this.translate.instant("No se ha podido exportar el planificador"));
+      this.message.createErrorMsg(this.translate.instant("ERROR_EXPORTING_PLANNER"));
     });
   }
 
   importPlannersFileSelection(): void{
     this.fileInputXLSXRef.nativeElement.click();
   }
-  importPlannersTable(event: Event){
+  importPlannersTable(event: Event) {
     const target = event.target as HTMLInputElement;
     if (!target.files || target.files.length === 0) {
-      console.error('No se seleccionó ningún fichero.');
       return;
     }
     const file: File = target.files[0];
     const formData = new FormData();
     formData.append('file', file, file.name);
-    if (this.ecoe instanceof ECOE) {
-      this.apiService.importPlannerXLSX(this.ecoe, formData).subscribe({
-        next: () => this.message.createSuccessMsg(this.translate.instant('PLANNER_IMPORTED_SUCCESS')),
-        error: (err) => this.message.createErrorMsg(this.translate.instant('ERROR_IMPORTING_PLANNER'), err)
-      });
-    } else {
+    this.importErrors = [];
+    this.importErrorMessage = '';
+    if (!(this.ecoe instanceof ECOE)) {
       this.message.createErrorMsg(this.translate.instant('ERROR_IMPORTING_PLANNER_TYPE'));
+      this.resetImportInput();
+      return;
     }
+    this.loading = true;
+    this.apiService.importPlannerXLSX(this.ecoe, formData).subscribe({
+      next: (res: any) => {
+        this.resetImportInput();
+        this.message.createSuccessMsg(
+          this.translate.instant('PLANNER_IMPORTED_STUDENTS', {count: res && res.imported != null ? res.imported : 0}));
+        this.reloadAfterImport();
+      },
+      error: (err) => {
+        this.resetImportInput();
+        this.loading = false;
+        const body = err && err.error ? err.error : {};
+        this.importErrors = Array.isArray(body.errors) ? body.errors : [];
+        this.importErrorMessage = typeof body.message === 'string' && body.message
+          ? body.message : this.translate.instant('ERROR_IMPORTING_PLANNER');
+        if (this.importErrors.length === 0) {
+          this.message.createErrorMsg(this.importErrorMessage);
+        }
+      }
+    });
+  }
+
+  /** Limpia el input de fichero para poder reimportar el mismo fichero. */
+  private resetImportInput(): void {
+    if (this.fileInputXLSXRef) {
+      this.fileInputXLSXRef.nativeElement.value = '';
+    }
+  }
+
+  private reloadAfterImport(): void {
+    this.loadRoundsShifts()
+      .then(() => this.checkStudentCapacity())
+      .catch(() => undefined)
+      .then(() => { this.loading = false; });
+  }
+
+  clearImportResult(): void {
+    this.importErrors = [];
+    this.importErrorMessage = '';
   }
 }
