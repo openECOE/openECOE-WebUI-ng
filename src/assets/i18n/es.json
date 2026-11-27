@@ -209,6 +209,7 @@
   "AREA_INPUT_REQUIRED": "El campo área es obligatorio.",
   "QUESTION_TYPE_INPUT_REQUIRED": "El campo tipo de pregunta es obligatorio.",
   "POINTS_INPUT_REQUIRED": "El campo puntos es obligatorio.",
+  "QUESTION_FORM_INVALID": "Revisa los campos marcados en rojo: hay datos obligatorios sin completar.",
   "RANGE_INPUT_REQUIRED": "El campo división de rangos es obligatorio.",
   "SELECT": "Seleccionar...",
   "IMPORT_DATA": "Importar",

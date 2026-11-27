@@ -1,6 +1,7 @@
 import {Item, Pagination, Route} from '@openecoe/potion-client';
 import {Area, Station, Student} from '@models/ecoe';
 import {ItemUpdateOptions} from '@openecoe/potion-client/core/item';
+import {toPoints} from '@app/services/questions/points';
 
 // Question types
 
@@ -195,7 +196,8 @@ export class Question extends Item {
 
   update(data?: any, options?: ItemUpdateOptions): Promise<this> {
     data.question_schema = JSON.stringify(data.schema);
-    data.max_points = data?.schema?.max_points || undefined;
+    const maxPoints = toPoints(data?.schema?.max_points);
+    data.max_points = maxPoints === null ? undefined : maxPoints;
     delete data.schema;
     return super.update(data, options);
   }
