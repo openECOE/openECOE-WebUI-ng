@@ -136,7 +136,7 @@ export class OptionFormComponent implements OnInit, OnChanges, AfterContentInit 
         order: params ? params['order'] : '',
         label: [params ? params['label'] : this.defaultTextValues[index], [Validators.required, Validators.maxLength(255)]],
         points: [params ? params.points : '', [Validators.required]],
-        rateCount: [params ? params.rateCount : 10, [Validators.required]]
+        rateCount: [params && params.rateCount != null ? params.rateCount : 10, [Validators.required]]
       });
     } else {
       return <RowOption>({  //RS
@@ -144,7 +144,7 @@ export class OptionFormComponent implements OnInit, OnChanges, AfterContentInit 
         order: '',
         label: [{value: ' ', disabled: true}, ],
         points: [params ? params.points : null, [Validators.required]],
-        rateCount: [params ? params.rateCount : 10, [Validators.required]]
+        rateCount: [params && params.rateCount != null ? params.rateCount : 10, [Validators.required]]
       });
     }
   }
@@ -296,6 +296,13 @@ export class OptionFormComponent implements OnInit, OnChanges, AfterContentInit 
       });
     }
     return this.optionForm.valid;
+  }
+
+  /** Hay algún control visible (etiqueta, puntos, divisiones en rango) inválido. */
+  hasVisibleErrors(): boolean {
+    const rows: AbstractControl[] = this.optionForm.get('optionRow')['controls'];
+    const names = this.type === this.questionTypeOptions[2] ? ['points', 'rateCount'] : ['label', 'points'];
+    return rows.some(row => names.some(name => row['controls'][name] && row['controls'][name].invalid));
   }
 
   increaseRateCount(pos: number, value: number) {

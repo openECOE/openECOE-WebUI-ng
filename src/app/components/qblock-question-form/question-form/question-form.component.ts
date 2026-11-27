@@ -219,15 +219,18 @@ export class QuestionFormComponent implements OnInit, OnChanges {
     if (this.questionForm.valid) {
       let formValidFlag: boolean = true;
 
+      let visibleErrors = false;
       this.optionsRef.toArray().forEach((item) => {
         if (!item.submitForm()) {
           formValidFlag = false;
-          return;
+          visibleErrors = visibleErrors || item.hasVisibleErrors();
         }
       });
 
       if (!formValidFlag) {
-        this.showInvalidMessage();
+        if (visibleErrors) {
+          this.showInvalidMessage();
+        }
         return false;
       }
 
