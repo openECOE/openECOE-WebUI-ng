@@ -5,6 +5,8 @@ import { ECOE, Job, Student, Round, Shift } from "@models/index";
 import { Item, Pagination } from "@openecoe/potion-client";
 import { ReplaySubject } from "rxjs";
 import { takeUntil } from "rxjs/operators";
+import { TranslateService } from "@ngx-translate/core";
+import { ActionMessagesService } from "@app/services/action-messages/action-messages.service";
 
 interface ISummaryItems {
   total: number;
@@ -37,6 +39,8 @@ export class EcoeResultsComponent implements OnInit, OnDestroy {
   file_name_csv: string;
 
   progress: number;
+  private reportFailureShown = false;
+  private csvFailureShown = false;
   progress_csv: number;
 
   btn_csv: boolean = true;
@@ -53,7 +57,9 @@ export class EcoeResultsComponent implements OnInit, OnDestroy {
   constructor(
     private api: ApiService,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private messages: ActionMessagesService,
+    private translate: TranslateService
   ) {}
 
   ngOnInit(): void {
@@ -124,9 +130,13 @@ export class EcoeResultsComponent implements OnInit, OnDestroy {
     });
 
     var completation = setInterval(() => {
-      Job.fetch<Job>(this.job_id_reports, { cache: false }).then(() => {
+      Job.fetch<Job>(this.job_id_reports, { cache: false }).then((job) => {
         this.progress = this.ecoe_job_reports.progress;
-        if (this.progress == 100.0) {
+        if (this.isFailedJob(job)) {
+          // Trabajo terminado sin fichero: la API lo marca así al fallar
+          clearInterval(completation);
+          this.showJobFailure("report");
+        } else if (this.progress == 100.0) {
           clearInterval(completation);
           this.job_reports_file = this.ecoe_job_reports.uri;
           this.areGeneratedReport = true;
@@ -136,12 +146,32 @@ export class EcoeResultsComponent implements OnInit, OnDestroy {
     }, 500);
   }
 
+  /** Trabajo terminado (`complete`) pero sin fichero: ha fallado. */
+  private isFailedJob(job: Job): boolean {
+    return !!job && job.complete === true && !job.file;
+  }
+
+  /** Muestra el error de generación una sola vez por trabajo. */
+  private showJobFailure(kind: "report" | "csv") {
+    if (kind === "report") {
+      if (this.reportFailureShown) return;
+      this.reportFailureShown = true;
+    } else {
+      if (this.csvFailureShown) return;
+      this.csvFailureShown = true;
+    }
+    this.messages.createErrorMsg(this.translate.instant("ERROR_JOB_FAILED"), {
+      nzDuration: 8000,
+    });
+  }
+
   downloadGenerated() {
     this.api.getJobFile(this.job_id_reports, this.file_name_reports);
   }
 
   async generateEcoeData() {
     this.progress_csv = 0;
+    this.csvFailureShown = false;
     this.btn_csv = false;
     this.btn_dwl_csv = false;
     this.ecoe.generateCSV().then((job: Job) => {
@@ -160,7 +190,12 @@ export class EcoeResultsComponent implements OnInit, OnDestroy {
 
     var completation_csv = setInterval(() => {
       var progress = this.getProgressCsv(job).then((progress) => {
-        if (progress == 100) {
+        if (this.csvFailed) {
+          clearInterval(completation_csv);
+          this.btn_csv = true;
+          this.btn_dwl_csv = false;
+          this.showJobFailure("csv");
+        } else if (progress == 100) {
           clearInterval(completation_csv);
           this.btn_dwl_csv = true;
         }
@@ -180,8 +215,11 @@ export class EcoeResultsComponent implements OnInit, OnDestroy {
       this.stages.total > 0 || this.rounds.total > 0 || this.shifts.total > 0
     );
   }
+  private csvFailed = false;
   async getProgressCsv(job: Job = null): Promise<number> {
     const _job = await Job.fetch<Job>(job.id, { cache: false });
+    this.csvFailed = this.isFailedJob(_job);
+    if (this.csvFailed) return _job.progress;
     this.progress_csv = _job.progress;
     if (this.progress_csv == 100.0) {
       this.job_csv_file = this.ecoe_csv.uri;
