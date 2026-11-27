@@ -164,6 +164,14 @@ export class GradesComponent implements OnInit {
     ).then((results) => {
       //results es un Array de objetos
       const areas = results["items"] as Area[];
+      if (areas.length === 0 || this.totalItems === 0) {
+        // Nada que pedir: se apaga la carga y la tabla muestra «No hay datos»
+        this.headerResultsByArea = [];
+        this.bodyResultsByArea = [];
+        this.bodyResultsByAreaStructure = [];
+        this.cargarByArea = false;
+        return;
+      }
       let array = [];
       for (const _area of areas) {
         let arearesults = this.api.getResource(
@@ -260,7 +268,7 @@ export class GradesComponent implements OnInit {
           return;
         } /**Funcion llamada al acabar el zip() */
       );
-    });
+    }).catch((error) => this.showError(error));
   }
 
   escribirporcentaje(dato) {

@@ -342,6 +342,7 @@
   "ERROR_RESULTS_LOAD": "No se pudieron cargar los resultados.",
   "ERROR_RESULTS_DOWNLOAD": "No se pudo descargar el CSV de resultados.",
   "ERROR_SAVE_TEMPLATE": "No se pudo guardar la plantilla.",
+  "ERROR_JOB_FAILED": "No se pudo generar el informe. Revisa la plantilla o inténtalo de nuevo.",
   "ERROR_GENERATE_REPORTS": "No se pudieron generar los informes.",
   "BACK_ECOE": "Menú principal",
   "PERSONAL_DATA": "Datos personales",
