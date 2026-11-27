@@ -2,6 +2,8 @@ import { elementEventFullName } from "@angular/compiler/src/view_compiler/view_c
 import { Component, OnInit } from "@angular/core";
 import { ActivatedRoute, Router } from "@angular/router";
 import { ECOE } from "@app/models";
+import { TranslateService } from "@ngx-translate/core";
+import { ActionMessagesService } from "@app/services/action-messages/action-messages.service";
 import {
   NzTableFilterFn,
   NzTableFilterList,
@@ -36,16 +38,22 @@ export class EvaluationItemsComponent implements OnInit {
 
   loading: boolean;
 
-  constructor(private route: ActivatedRoute, private router: Router) {}
+  constructor(
+    private route: ActivatedRoute,
+    private router: Router,
+    private messages: ActionMessagesService,
+    private translate: TranslateService
+  ) {}
 
   ngOnInit(): void {
     this.loading = true;
     this.route.params.subscribe((params) => {
       this.ecoeId = +params.ecoeId;
-      ECOE.fetch<ECOE>(this.ecoeId, { cache: false }).then((value) => {
+      ECOE.fetch<ECOE>(this.ecoeId, { cache: false })
+        .then((value) => {
         this.ecoe = value;
         this.ecoe_name = value.name;
-        this.ecoe.itemscore().then((response: itemEval[]) => {
+        return this.ecoe.itemscore().then((response: itemEval[]) => {
           const filter = [];
           response.forEach((pregunta, index) => {
             response[index] = {
@@ -72,7 +80,15 @@ export class EvaluationItemsComponent implements OnInit {
           this.results = response;
           this.loading = false;
         });
-      });
+      })
+        .catch((error) => {
+          console.error(error);
+          this.loading = false;
+          this.messages.createApiErrorMsg(
+            error,
+            this.translate.instant("ERROR_RESULTS_LOAD")
+          );
+        });
     });
   }
 

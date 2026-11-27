@@ -10,6 +10,7 @@ import { TemplateService } from "@app/services/report-template/template.service"
 import { NzMessageService } from 'ng-zorro-antd/message';
 import {TranslateService} from '@ngx-translate/core';
 import { HttpClient } from '@angular/common/http';
+import { ActionMessagesService } from '@app/services/action-messages/action-messages.service';
 
 @Component({
   selector: "app-generate-reports",
@@ -106,7 +107,8 @@ export class GenerateReportsComponent implements OnInit {
     private template: TemplateService,
     private message: NzMessageService,
     private translate: TranslateService,
-    private http: HttpClient
+    private http: HttpClient,
+    private messages: ActionMessagesService
   ) {}
 
   ngOnInit(): void {
@@ -137,7 +139,14 @@ export class GenerateReportsComponent implements OnInit {
   }
   
   async getVariables() {
-    const response = await this.api.getResource(`ecoes/${this.ecoeId}/results/variables`).toPromise();
+    let response;
+    try {
+      response = await this.api.getResource(`ecoes/${this.ecoeId}/results/variables`).toPromise();
+    } catch (error) {
+      console.error(error);
+      this.messages.createApiErrorMsg(error, this.translate.instant('ERROR_RESULTS_LOAD'));
+      return;
+    }
     const variables = response.variables;
     const descriptions = response.descriptions;
   
@@ -377,6 +386,11 @@ export class GenerateReportsComponent implements OnInit {
       })
       .catch(error => {
         console.error('Error al generar los reportes:', error);
+        // 409: la ECOE no tiene plantilla de informe; otros errores: su message
+        this.messages.createApiErrorMsg(
+          error,
+          this.translate.instant('ERROR_GENERATE_REPORTS')
+        );
       });
   }
 
