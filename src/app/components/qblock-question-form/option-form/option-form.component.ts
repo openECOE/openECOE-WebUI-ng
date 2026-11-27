@@ -1,7 +1,7 @@
 import {AfterContentInit, Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges} from '@angular/core';
 import {AbstractControl, FormArray, FormBuilder, FormGroup, Validators} from '@angular/forms';
 import {QuestionCheckBox, QuestionGrid, QuestionOption, QuestionRadio, QuestionRange, QuestionSchema, RowOption} from '@app/models';
-import {stringify} from 'querystring';
+import {toPoints} from '@app/services/questions/points';
 @Component({
   selector: 'app-option-form',
   templateUrl: './option-form.component.html',
@@ -70,7 +70,7 @@ export class OptionFormComponent implements OnInit, OnChanges, AfterContentInit 
         _option.id_option = option.id_option
         _option.label = option.label
         _option.order = option.order
-        _option.points = Number(option.points)
+        _option.points = toPoints(option.points)
         return _option
       })
       this.optionsCache = this.schema.options;
@@ -135,7 +135,7 @@ export class OptionFormComponent implements OnInit, OnChanges, AfterContentInit 
         id: (params && params['id']) ? params['id'] : '',
         order: params ? params['order'] : '',
         label: [params ? params['label'] : this.defaultTextValues[index], [Validators.required, Validators.maxLength(255)]],
-        points: [params ? params.points : '', [Validators.required, Validators.maxLength(2)]],
+        points: [params ? params.points : '', [Validators.required]],
         rateCount: [params ? params.rateCount : 10, [Validators.required]]
       });
     } else {

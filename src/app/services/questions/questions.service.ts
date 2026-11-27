@@ -13,6 +13,7 @@ import {
   QuestionGrid
 } from '../../models';
 import {Pagination} from '@openecoe/potion-client';
+import {firstPoints, toPoints} from './points';
 import {BehaviorSubject, Observable} from 'rxjs';
 
 @Injectable({
@@ -78,7 +79,7 @@ export class QuestionsService {
           currentBlock.name = item[this.HEADER.description];
           currentBlock.questions = [];
         }
-      } else if (item[this.HEADER.order] && item[this.HEADER.description] && item[this.HEADER.points]) {
+      } else if (item[this.HEADER.order] && item[this.HEADER.description] && toPoints(item[this.HEADER.points]) !== null) {
         item[this.OPTIONS] = this.getOptions(item);
         currentBlock.questions.push(item);
       }
@@ -207,7 +208,7 @@ export class QuestionsService {
         const body = {
           label: ((item[this.OPTION + (idx + 1)])) ? (item[this.OPTION + (idx + 1)]).toString() : item['label'],
           order: (item[this.HEADER.order]) ? item[this.HEADER.order] : idx,
-          points: (item[this.POINTS + (idx + 1)]) ? (item[this.POINTS + (idx + 1)]) : item[this.POINTS],
+          points: firstPoints(item[this.POINTS + (idx + 1)], item[this.POINTS]),
           question: idQuestion
         };
         await (new Option(body)).save()
@@ -293,13 +294,7 @@ export class QuestionsService {
           /* In order to avoid null/undefined assignations to Points property, 
            * parameters values inside opt object are strictly controlled
            */
-          if (opt[`points${idx}`] === undefined || opt[`points${idx}`] === null) {
-            _questionOption.points = opt.points;
-          } else if (opt.points === undefined || opt.points === null) {
-            _questionOption.points = opt[`points${idx}`];
-          } else {
-            _questionOption.points = opt.points || opt[`points${idx}`];
-          }
+          _questionOption.points = firstPoints(opt.points, opt[`points${idx}`]);
           /* In order to avoid null/undefined assignations to Label property, 
            * parameters values inside opt object are strictly controlled
            */
