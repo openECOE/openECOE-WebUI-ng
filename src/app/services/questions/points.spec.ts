@@ -1,4 +1,4 @@
-import {calculateTotalPoints, firstPoints, toPoints} from './points';
+import {calculateTotalPoints, firstPoints, roundPoints, toPoints} from './points';
 
 describe('points', () => {
   describe('toPoints', () => {
@@ -13,6 +13,16 @@ describe('points', () => {
       expect(toPoints('  ')).toBeNull();
       expect(toPoints('abc')).toBeNull();
       expect(toPoints(NaN)).toBeNull();
+    });
+    it('acepta la coma decimal', () => {
+      expect(toPoints('0,5')).toBe(0.5);
+      expect(toPoints(' 1,25 ')).toBe(1.25);
+    });
+    it('acepta notación científica y rechaza Infinity', () => {
+      expect(toPoints('1e3')).toBe(1000);
+      expect(toPoints(Infinity)).toBeNull();
+      expect(toPoints('Infinity')).toBeNull();
+      expect(toPoints('abc')).toBeNull();
     });
     it('convierte cadenas numéricas y negativos', () => {
       expect(toPoints('2.5')).toBe(2.5);
@@ -51,6 +61,11 @@ describe('points', () => {
     it('checkbox y range suman', () => {
       expect(calculateTotalPoints('checkbox', [1, 0, 2])).toBe(3);
       expect(calculateTotalPoints('range', [5])).toBe(5);
+    });
+    it('redondea la suma a 2 decimales', () => {
+      expect(calculateTotalPoints('checkbox', [0.1, 0.2])).toBe(0.3);
+      expect(calculateTotalPoints('range', ['0,1', '0,2'])).toBe(0.3);
+      expect(roundPoints(0.30000000000000004)).toBe(0.3);
     });
     it('radio con negativos devuelve el máximo', () => {
       expect(calculateTotalPoints('radio', [-1, 0])).toBe(0);

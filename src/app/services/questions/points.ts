@@ -5,6 +5,11 @@
 
 export type PointsQuestionType = 'radio' | 'checkbox' | 'range' | 'grid' | string;
 
+/** Redondea a 2 decimales para evitar errores de coma flotante (0.1 + 0.2). */
+export function roundPoints(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
 /** Convierte un valor de formulario/CSV en número, o null si está vacío o no es numérico. */
 export function toPoints(value: any): number | null {
   if (value === null || value === undefined) {
@@ -13,8 +18,8 @@ export function toPoints(value: any): number | null {
   if (typeof value === 'string' && value.trim() === '') {
     return null;
   }
-  const num = Number(value);
-  return isNaN(num) ? null : num;
+  const num = Number(typeof value === 'string' ? value.trim().replace(',', '.') : value);
+  return Number.isFinite(num) ? num : null;
 }
 
 /** Primer valor de la lista que no esté vacío (el 0 cuenta como valor). */
@@ -40,5 +45,5 @@ export function calculateTotalPoints(type: PointsQuestionType, values: any[]): n
   if (type === 'radio' || type === 'grid') {
     return Math.max(...nums);
   }
-  return nums.reduce((acc, n) => acc + n, 0);
+  return roundPoints(nums.reduce((acc, n) => acc + n, 0));
 }

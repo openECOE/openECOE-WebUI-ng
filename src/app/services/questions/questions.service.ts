@@ -79,7 +79,14 @@ export class QuestionsService {
           currentBlock.name = item[this.HEADER.description];
           currentBlock.questions = [];
         }
-      } else if (item[this.HEADER.order] && item[this.HEADER.description] && toPoints(item[this.HEADER.points]) !== null) {
+      } else if (item[this.HEADER.order] && item[this.HEADER.description]) {
+        if (toPoints(item[this.HEADER.points]) === null) {
+          this.logPromisesERROR.push({
+            value: item,
+            reason: new Error(`Puntos no numéricos en la fila de la pregunta ${item[this.HEADER.order]}`)
+          });
+          return;
+        }
         item[this.OPTIONS] = this.getOptions(item);
         currentBlock.questions.push(item);
       }
