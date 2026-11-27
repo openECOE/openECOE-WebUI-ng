@@ -145,21 +145,40 @@ export class HomeComponent implements OnInit, OnDestroy {
     return (value || '').toString().trim().toLowerCase();
   }
 
+  // La API limita per_page a 200: recorre las páginas hasta agotar resultados
+  private async fetchAllPages(request: (page: number) => Promise<any>): Promise<ECOE[]> {
+    const perPage = 200;
+    const all: ECOE[] = [];
+    for (let page = 1; ; page++) {
+      const result = Array.from((await request(page)) || []) as ECOE[];
+      all.push(...result);
+      if (result.length < perPage) {
+        return all;
+      }
+    }
+  }
+
   userNameAsyncValidator = (control: FormControl) =>
     new Observable((observer: Observer<ValidationErrors | null>) => {
       setTimeout(async () => {
-        const name = this.normalizeName(control.value);
-        const where = {organization: this.organization};
-        const skip = ['jobReports','jobCsv','organization','stages','stations','schedules','students','rounds','shifts','evaluators'];
-        const _active = (await ECOE.query({where, perPage: 1000}, {paginate: false, cache: false, skip})) as ECOE[];
-        const _archived = (await ECOE.archive({where, perPage: 1000}, {paginate: false, cache: false, skip})) as unknown as ECOE[];
-        const isDuplicated = (list: ECOE[]) =>
-          !!list && Array.from(list).some((e) => this.normalizeName(e.name) === name);
+        try {
+          const name = this.normalizeName(control.value);
+          const where = {organization: this.organization};
+          const skip = ['jobReports','jobCsv','organization','stages','stations','schedules','students','rounds','shifts','evaluators'];
+          const _active = await this.fetchAllPages((page) =>
+            ECOE.query({where, page, perPage: 200}, {paginate: false, cache: false, skip}));
+          const _archived = await this.fetchAllPages((page) =>
+            ECOE.archive({where, page, perPage: 200}, {paginate: false, cache: false, skip}));
+          const isDuplicated = (list: ECOE[]) => list.some((e) => this.normalizeName(e.name) === name);
 
-        if (name && (isDuplicated(_active) || isDuplicated(_archived))) {
-          // you have to return `{error: true}` to mark it as an error event
-          observer.next({ error: true, duplicated: true });
-        } else {
+          if (name && (isDuplicated(_active) || isDuplicated(_archived))) {
+            // you have to return `{error: true}` to mark it as an error event
+            observer.next({ error: true, duplicated: true });
+          } else {
+            observer.next(null);
+          }
+        } catch (error) {
+          // Si falla la consulta, la API tiene la última palabra (409 al guardar)
           observer.next(null);
         }
         observer.complete();
