@@ -141,13 +141,22 @@ export class HomeComponent implements OnInit, OnDestroy {
     });
   }
 
+  private normalizeName(value: any): string {
+    return (value || '').toString().trim().toLowerCase();
+  }
+
   userNameAsyncValidator = (control: FormControl) =>
     new Observable((observer: Observer<ValidationErrors | null>) => {
       setTimeout(async () => {
-        const _ecoe = await ECOE.first({where: {name: control.value, organization: this.organization}})
-        const _ecoeArchived = await ECOE.archive({where: {name: control.value, organization: this.organization}})
+        const name = this.normalizeName(control.value);
+        const where = {organization: this.organization};
+        const skip = ['jobReports','jobCsv','organization','stages','stations','schedules','students','rounds','shifts','evaluators'];
+        const _active = (await ECOE.query({where, perPage: 1000}, {paginate: false, cache: false, skip})) as ECOE[];
+        const _archived = (await ECOE.archive({where, perPage: 1000}, {paginate: false, cache: false, skip})) as unknown as ECOE[];
+        const isDuplicated = (list: ECOE[]) =>
+          !!list && Array.from(list).some((e) => this.normalizeName(e.name) === name);
 
-        if (_ecoe || _ecoeArchived.length > 0) {
+        if (name && (isDuplicated(_active) || isDuplicated(_archived))) {
           // you have to return `{error: true}` to mark it as an error event
           observer.next({ error: true, duplicated: true });
         } else {
@@ -231,7 +240,7 @@ export class HomeComponent implements OnInit, OnDestroy {
         this.loadEcoes();
         this.message.createSuccessMsg(this.translate.instant("ECOE_CLONED_SUCCESS"));
       }).catch((err) => {
-        this.message.createErrorMsg(err.error.message);
+        this.message.createErrorMsg((err.error && err.error.message) || this.translate.instant("ERROR_REQUEST_CONTENT"));
       });
   }
 
@@ -282,8 +291,8 @@ export class HomeComponent implements OnInit, OnDestroy {
       })
       .catch(err =>
         {
-          if (err.status === 500) {
-            this.message.createErrorMsg(err.error.message);
+          if (err.status === 500 || err.status === 409) {
+            this.message.createErrorMsg((err.error && err.error.message) || this.translate.instant("ERROR_DUPLICATE_ECOE"));
           } else {
             this.message.createErrorMsg(this.translate.instant("CORRUPTED_JSON_FILE"));
           }
@@ -319,7 +328,9 @@ export class HomeComponent implements OnInit, OnDestroy {
       }
     ).catch(
       error => {
-        this.message.createErrorMsg(this.translate.instant('ERROR_REQUEST_CONTENT'), {nzDuration: 5000});
+        this.message.createErrorMsg(
+          this.translate.instant(error.status === 409 ? 'ERROR_DUPLICATE_ECOE' : 'ERROR_REQUEST_CONTENT'),
+          {nzDuration: 5000});
         value.setValue(this.ecoe.name);
       }
     ).finally(
