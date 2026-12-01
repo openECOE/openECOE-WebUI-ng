@@ -20,9 +20,9 @@ describe('sortStudents', () => {
     expect(sortStudents(list, 'AZ').map(x => x.surnames)).toEqual(['Abad', 'Gil', null, '']);
   });
 
-  it('Z-A invierte el orden y mantiene los vacíos al final', () => {
+  it('Z-A invierte el orden y deja los vacíos al final, desempatados por nombre en orden inverso', () => {
     const list = [s(null, 'X', '1'), s('Gil', 'A', '2'), s('Abad', 'B', '4'), s('', 'Y', '3'), s('Zea', 'C', '5')];
-    expect(sortStudents(list, 'ZA').map(x => x.surnames)).toEqual(['Zea', 'Gil', 'Abad', null, '']);
+    expect(sortStudents(list, 'ZA').map(x => x.surnames)).toEqual(['Zea', 'Gil', 'Abad', '', null]);
   });
 
   it('Z-A invierte también el desempate por nombre y DNI', () => {
