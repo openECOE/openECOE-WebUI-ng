@@ -184,7 +184,8 @@ export class StateComponent implements OnInit {
       console.warn(err);
       this.modalSrv.error({
         nzMask: false,
-        nzTitle: this.translate.instant('ERROR_ACTION_STATE_DRAFT')
+        nzTitle: this.translate.instant('ERROR_ACTION_STATE_DRAFT'),
+        nzContent: err && err.status === 409 && err.error ? err.error.message : undefined
       });  
     })
     .finally(()=>{

@@ -42,6 +42,8 @@ export class PlannerComponent implements OnInit {
 
   logPromisesERROR: any[] = [];
   totalStudents: number;
+  importErrors: { row: number, message: string }[] = [];
+  importErrorMessage = '';
 
   @ViewChild('fileInputXLSX') fileInputXLSXRef!: ElementRef;
 
@@ -440,38 +442,132 @@ export class PlannerComponent implements OnInit {
     );
   }
 
+  /**
+   * Reads every page of students without planner, before any of them is assigned.
+   */
+  private async getAllUnassignedStudents(): Promise<Student[]> {
+    const first = await this.getStudents();
+    const students: Student[] = [...first['items']];
+
+    for (let i = 2; i <= first.pages; i += 1) {
+      const page = await this.getStudents(i);
+      students.push(...page['items']);
+    }
+
+    return students;
+  }
+
+  /**
+   * Shows an error with the real number of students still without planner.
+   * If it cannot be obtained, the message has no number.
+   */
+  private async showAssignmentError(knownCount?: number) {
+    let count = knownCount;
+    if (count === undefined) {
+      try {
+        count = (await this.getStudents()).total;
+      } catch (err) {
+        console.error(err);
+      }
+    }
+    if (typeof count === 'number') {
+      this.message.createErrorMsg(this.translate.instant('AUTO_ASSINGMENT_ERROR', {totalStudents: count}));
+    } else {
+      this.message.createErrorMsg(this.translate.instant('AUTO_ASSINGMENT_ERROR_GENERIC'));
+    }
+  }
+
+  /**
+   * Reloads rounds/shifts and the count of students, ignoring failures.
+   */
+  private async refreshScreen(): Promise<boolean> {
+    try {
+      await this.loadRoundsShifts();
+      await this.checkStudentCapacity();
+      return true;
+    } catch (err) {
+      console.error(err);
+      return false;
+    }
+  }
+
   async autoCreatePlanners() {
+    if (this.loading) {
+      return;
+    }
+
+    const batchSize = 10;
     this.loading = true;
-  
-    const [listPlanners, listStations, pageStudents] = await forkJoin(
-      from(this.createAllPlanners()),
-      from(Station.query<Station>({ where: { ecoe: this.ecoeId } })),
-      from(this.getStudents())
-    ).toPromise();
-  
-    const promises = [];
-  
-    for (let i = 1; i <= pageStudents.pages; i += 1) {
-      // Load next Students page
-      const page = await pageStudents.changePageTo(i);
-      page['items'].forEach(student => {
-        const freePlanner = listPlanners.find(value => (value.students ? value.students.length : 0) < listStations.length);
+
+    try {
+      let students: Student[];
+      let listPlanners: Planner[];
+      let listStations: Station[];
+
+      try {
+        [listPlanners, listStations] = await Promise.all([
+          this.createAllPlanners(),
+          Station.query<Station>({ where: { ecoe: this.ecoeId } })
+        ]) as [Planner[], Station[]];
+      } catch (err) {
+        console.error(err);
+        this.message.createErrorMsg(this.translate.instant('AUTO_ASSINGMENT_READ_ERROR'));
+        await this.refreshScreen();
+        return;
+      }
+
+      try {
+        students = await this.getAllUnassignedStudents();
+      } catch (err) {
+        console.error(err);
+        this.message.createErrorMsg(this.translate.instant('AUTO_ASSINGMENT_READ_ERROR'));
+        // Planners may have been created: refresh the screen
+        await this.refreshScreen();
+        return;
+      }
+
+      if (students.length === 0) {
+        await this.refreshScreen();
+        this.message.createWarningMsg(this.translate.instant('AUTO_ASSINGMENT_NONE'));
+        return;
+      }
+
+      // Pair each student with a free planner (in memory) before saving
+      const pairs: { student: Student, planner: Planner }[] = [];
+      students.forEach(student => {
+        const freePlanner = listPlanners.find(value => {
+          const assigned = (value.students ? value.students.length : 0)
+            + pairs.filter(p => p.planner === value).length;
+          return assigned < listStations.length;
+        });
         if (freePlanner) {
-          promises.push(this.assignStudentToPlanner(student, freePlanner));
+          pairs.push({student, planner: freePlanner});
         }
       });
+
+      let rejected = 0;
+      for (let i = 0; i < pairs.length; i += batchSize) {
+        const results = await Promise.allSettled(
+          pairs.slice(i, i + batchSize).map(p => this.assignStudentToPlanner(p.student, p.planner))
+        );
+        rejected += results.filter(r => r.status === 'rejected').length;
+      }
+
+      const refreshed = await this.refreshScreen();
+
+      if (rejected > 0) {
+        await this.showAssignmentError(rejected);
+      } else if (refreshed) {
+        this.warningMessage();
+      } else {
+        await this.showAssignmentError();
+      }
+    } catch (err) {
+      console.error(err);
+      await this.showAssignmentError();
+    } finally {
+      this.loading = false;
     }
-  
-    Promise.all(promises).then(() => {
-      this.loadRoundsShifts().then(() => {
-        this.checkStudentCapacity().then(() => {
-          this.warningMessage();
-          this.loading = false;
-        });
-      });
-    });
-  
-    this.loading = false;
   }
 
   assignStudentToPlanner(itemStudent: Student, itemPlanner: Planner): Promise<any> {
@@ -562,29 +658,66 @@ export class PlannerComponent implements OnInit {
       },
     (error) => {
       console.error("Error al exportar el fichero XLSX:", error);
-      this.message.createErrorMsg(this.translate.instant("No se ha podido exportar el planificador"));
+      this.message.createErrorMsg(this.translate.instant("ERROR_EXPORTING_PLANNER"));
     });
   }
 
   importPlannersFileSelection(): void{
     this.fileInputXLSXRef.nativeElement.click();
   }
-  importPlannersTable(event: Event){
+  importPlannersTable(event: Event) {
     const target = event.target as HTMLInputElement;
     if (!target.files || target.files.length === 0) {
-      console.error('No se seleccionó ningún fichero.');
       return;
     }
     const file: File = target.files[0];
     const formData = new FormData();
     formData.append('file', file, file.name);
-    if (this.ecoe instanceof ECOE) {
-      this.apiService.importPlannerXLSX(this.ecoe, formData).subscribe({
-        next: () => this.message.createSuccessMsg(this.translate.instant('PLANNER_IMPORTED_SUCCESS')),
-        error: (err) => this.message.createErrorMsg(this.translate.instant('ERROR_IMPORTING_PLANNER'), err)
-      });
-    } else {
+    this.importErrors = [];
+    this.importErrorMessage = '';
+    if (!(this.ecoe instanceof ECOE)) {
       this.message.createErrorMsg(this.translate.instant('ERROR_IMPORTING_PLANNER_TYPE'));
+      this.resetImportInput();
+      return;
     }
+    this.loading = true;
+    this.apiService.importPlannerXLSX(this.ecoe, formData).subscribe({
+      next: (res: any) => {
+        this.resetImportInput();
+        this.message.createSuccessMsg(
+          this.translate.instant('PLANNER_IMPORTED_STUDENTS', {count: res && res.imported != null ? res.imported : 0}));
+        this.reloadAfterImport();
+      },
+      error: (err) => {
+        this.resetImportInput();
+        this.loading = false;
+        const body = err && err.error ? err.error : {};
+        this.importErrors = Array.isArray(body.errors) ? body.errors : [];
+        this.importErrorMessage = typeof body.message === 'string' && body.message
+          ? body.message : this.translate.instant('ERROR_IMPORTING_PLANNER');
+        if (this.importErrors.length === 0) {
+          this.message.createErrorMsg(this.importErrorMessage);
+        }
+      }
+    });
+  }
+
+  /** Limpia el input de fichero para poder reimportar el mismo fichero. */
+  private resetImportInput(): void {
+    if (this.fileInputXLSXRef) {
+      this.fileInputXLSXRef.nativeElement.value = '';
+    }
+  }
+
+  private reloadAfterImport(): void {
+    this.loadRoundsShifts()
+      .then(() => this.checkStudentCapacity())
+      .catch(() => undefined)
+      .then(() => { this.loading = false; });
+  }
+
+  clearImportResult(): void {
+    this.importErrors = [];
+    this.importErrorMessage = '';
   }
 }

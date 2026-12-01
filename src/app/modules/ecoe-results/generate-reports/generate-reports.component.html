@@ -31,6 +31,13 @@
   </button>
 </nz-button-group>
 
+<nz-alert
+  class="template-images-note"
+  nzType="info"
+  nzShowIcon
+  [nzMessage]="'TEMPLATE_IMAGES_NOTE' | translate"
+></nz-alert>
+
 <div class="jodit-center">
   <jodit-editor [config]="config" [(ngModel)]="editorContent" style="justify-content: center;"></jodit-editor>
 </div>

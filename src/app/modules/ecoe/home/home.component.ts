@@ -141,16 +141,44 @@ export class HomeComponent implements OnInit, OnDestroy {
     });
   }
 
+  private normalizeName(value: any): string {
+    return (value || '').toString().trim().toLowerCase();
+  }
+
+  // La API limita per_page a 200: recorre las páginas hasta agotar resultados
+  private async fetchAllPages(request: (page: number) => Promise<any>): Promise<ECOE[]> {
+    const perPage = 200;
+    const all: ECOE[] = [];
+    for (let page = 1; ; page++) {
+      const result = Array.from((await request(page)) || []) as ECOE[];
+      all.push(...result);
+      if (result.length < perPage) {
+        return all;
+      }
+    }
+  }
+
   userNameAsyncValidator = (control: FormControl) =>
     new Observable((observer: Observer<ValidationErrors | null>) => {
       setTimeout(async () => {
-        const _ecoe = await ECOE.first({where: {name: control.value, organization: this.organization}})
-        const _ecoeArchived = await ECOE.archive({where: {name: control.value, organization: this.organization}})
+        try {
+          const name = this.normalizeName(control.value);
+          const where = {organization: this.organization};
+          const skip = ['jobReports','jobCsv','organization','stages','stations','schedules','students','rounds','shifts','evaluators'];
+          const _active = await this.fetchAllPages((page) =>
+            ECOE.query({where, page, perPage: 200}, {paginate: false, cache: false, skip}));
+          const _archived = await this.fetchAllPages((page) =>
+            ECOE.archive({where, page, perPage: 200}, {paginate: false, cache: false, skip}));
+          const isDuplicated = (list: ECOE[]) => list.some((e) => this.normalizeName(e.name) === name);
 
-        if (_ecoe || _ecoeArchived.length > 0) {
-          // you have to return `{error: true}` to mark it as an error event
-          observer.next({ error: true, duplicated: true });
-        } else {
+          if (name && (isDuplicated(_active) || isDuplicated(_archived))) {
+            // you have to return `{error: true}` to mark it as an error event
+            observer.next({ error: true, duplicated: true });
+          } else {
+            observer.next(null);
+          }
+        } catch (error) {
+          // Si falla la consulta, la API tiene la última palabra (409 al guardar)
           observer.next(null);
         }
         observer.complete();
@@ -231,7 +259,7 @@ export class HomeComponent implements OnInit, OnDestroy {
         this.loadEcoes();
         this.message.createSuccessMsg(this.translate.instant("ECOE_CLONED_SUCCESS"));
       }).catch((err) => {
-        this.message.createErrorMsg(err.error.message);
+        this.message.createErrorMsg((err.error && err.error.message) || this.translate.instant("ERROR_REQUEST_CONTENT"));
       });
   }
 
@@ -282,8 +310,8 @@ export class HomeComponent implements OnInit, OnDestroy {
       })
       .catch(err =>
         {
-          if (err.status === 500) {
-            this.message.createErrorMsg(err.error.message);
+          if (err.status === 500 || err.status === 409) {
+            this.message.createErrorMsg((err.error && err.error.message) || this.translate.instant("ERROR_DUPLICATE_ECOE"));
           } else {
             this.message.createErrorMsg(this.translate.instant("CORRUPTED_JSON_FILE"));
           }
@@ -319,7 +347,9 @@ export class HomeComponent implements OnInit, OnDestroy {
       }
     ).catch(
       error => {
-        this.message.createErrorMsg(this.translate.instant('ERROR_REQUEST_CONTENT'), {nzDuration: 5000});
+        this.message.createErrorMsg(
+          this.translate.instant(error.status === 409 ? 'ERROR_DUPLICATE_ECOE' : 'ERROR_REQUEST_CONTENT'),
+          {nzDuration: 5000});
         value.setValue(this.ecoe.name);
       }
     ).finally(

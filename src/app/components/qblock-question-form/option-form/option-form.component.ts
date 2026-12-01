@@ -1,7 +1,7 @@
 import {AfterContentInit, Component, EventEmitter, Input, OnChanges, OnInit, Output, SimpleChanges} from '@angular/core';
 import {AbstractControl, FormArray, FormBuilder, FormGroup, Validators} from '@angular/forms';
 import {QuestionCheckBox, QuestionGrid, QuestionOption, QuestionRadio, QuestionRange, QuestionSchema, RowOption} from '@app/models';
-import {stringify} from 'querystring';
+import {toPoints} from '@app/services/questions/points';
 @Component({
   selector: 'app-option-form',
   templateUrl: './option-form.component.html',
@@ -70,7 +70,7 @@ export class OptionFormComponent implements OnInit, OnChanges, AfterContentInit 
         _option.id_option = option.id_option
         _option.label = option.label
         _option.order = option.order
-        _option.points = Number(option.points)
+        _option.points = toPoints(option.points)
         return _option
       })
       this.optionsCache = this.schema.options;
@@ -135,8 +135,8 @@ export class OptionFormComponent implements OnInit, OnChanges, AfterContentInit 
         id: (params && params['id']) ? params['id'] : '',
         order: params ? params['order'] : '',
         label: [params ? params['label'] : this.defaultTextValues[index], [Validators.required, Validators.maxLength(255)]],
-        points: [params ? params.points : '', [Validators.required, Validators.maxLength(2)]],
-        rateCount: [params ? params.rateCount : 10, [Validators.required]]
+        points: [params ? params.points : '', [Validators.required]],
+        rateCount: [params && params.rateCount != null ? params.rateCount : 10, [Validators.required]]
       });
     } else {
       return <RowOption>({  //RS
@@ -144,7 +144,7 @@ export class OptionFormComponent implements OnInit, OnChanges, AfterContentInit 
         order: '',
         label: [{value: ' ', disabled: true}, ],
         points: [params ? params.points : null, [Validators.required]],
-        rateCount: [params ? params.rateCount : 10, [Validators.required]]
+        rateCount: [params && params.rateCount != null ? params.rateCount : 10, [Validators.required]]
       });
     }
   }
@@ -296,6 +296,13 @@ export class OptionFormComponent implements OnInit, OnChanges, AfterContentInit 
       });
     }
     return this.optionForm.valid;
+  }
+
+  /** Hay algún control visible (etiqueta, puntos, divisiones en rango) inválido. */
+  hasVisibleErrors(): boolean {
+    const rows: AbstractControl[] = this.optionForm.get('optionRow')['controls'];
+    const names = this.type === this.questionTypeOptions[2] ? ['points', 'rateCount'] : ['label', 'points'];
+    return rows.some(row => names.some(name => row['controls'][name] && row['controls'][name].invalid));
   }
 
   increaseRateCount(pos: number, value: number) {
