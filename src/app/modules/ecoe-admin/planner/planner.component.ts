@@ -10,6 +10,7 @@ import {ActionMessagesService} from '@app/services/action-messages/action-messag
 import {TranslateService} from '@ngx-translate/core';
 import { PlannerService } from '@app/services/planner/planner.service';
 import { saveAs } from "file-saver";
+import {SORT_CRITERIA, SortCriterion, sortStudents} from './sort-students';
 
 /**
  * Component with the relations of rounds and shifts to create plannersMatrix.
@@ -39,6 +40,10 @@ export class PlannerComponent implements OnInit {
   roundForm: FormGroup;
 
   loading: boolean = false;
+
+  showAutoAssignModal = false;
+  sortCriteria = SORT_CRITERIA;
+  selectedCriterion: SortCriterion = 'AZ';
 
   logPromisesERROR: any[] = [];
   totalStudents: number;
@@ -491,7 +496,25 @@ export class PlannerComponent implements OnInit {
     }
   }
 
-  async autoCreatePlanners() {
+  /** Abre el modal para elegir el criterio de ordenación (A-Z por defecto). */
+  openAutoAssignModal(): void {
+    if (this.loading) {
+      return;
+    }
+    this.selectedCriterion = 'AZ';
+    this.showAutoAssignModal = true;
+  }
+
+  cancelAutoAssignModal(): void {
+    this.showAutoAssignModal = false;
+  }
+
+  confirmAutoAssignModal(): void {
+    this.showAutoAssignModal = false;
+    this.autoCreatePlanners(this.selectedCriterion);
+  }
+
+  async autoCreatePlanners(criterion: SortCriterion = 'AZ') {
     if (this.loading) {
       return;
     }
@@ -531,6 +554,9 @@ export class PlannerComponent implements OnInit {
         this.message.createWarningMsg(this.translate.instant('AUTO_ASSINGMENT_NONE'));
         return;
       }
+
+      // Sort the whole list (never page by page) before pairing
+      students = sortStudents(students, criterion);
 
       // Pair each student with a free planner (in memory) before saving
       const pairs: { student: Student, planner: Planner }[] = [];

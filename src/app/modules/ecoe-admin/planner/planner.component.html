@@ -133,7 +133,8 @@
           nzSize="large"
           [nzBlock]="true"
           style="margin-top: 10px;"
-          (click)="autoCreatePlanners()"
+          (click)="openAutoAssignModal()"
+          [disabled]="loading"
           [nzLoading]="loading">
     <i nz-icon nzType="usergroup-add" nzTheme="outline"></i>
     {{"AUTO_PLANNERS" | translate}}
@@ -266,3 +267,17 @@
   (change)="importPlannersTable($event)"
   style="display: none"
   accept="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+<nz-modal [(nzVisible)]="showAutoAssignModal"
+          [nzTitle]="'AUTO_ASSIGN_ORDER_TITLE' | translate"
+          (nzOnCancel)="cancelAutoAssignModal()"
+          (nzOnOk)="confirmAutoAssignModal()"
+          [nzOkText]="'ACCEPT' | translate"
+          [nzCancelText]="'CANCEL' | translate"
+          [nzMaskClosable]="false">
+  <p>{{"AUTO_ASSIGN_ORDER_HELP" | translate}}</p>
+  <nz-select id="autoAssignCriterion" style="width: 100%;" [(ngModel)]="selectedCriterion">
+    <nz-option *ngFor="let c of sortCriteria"
+               [nzValue]="c"
+               [nzLabel]="'AUTO_ASSIGN_ORDER_' + c | translate"></nz-option>
+  </nz-select>
+</nz-modal>
