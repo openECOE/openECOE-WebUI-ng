@@ -5,6 +5,8 @@ import { ECOE, Job, Student, Round, Shift } from "@models/index";
 import { Item, Pagination } from "@openecoe/potion-client";
 import { ReplaySubject } from "rxjs";
 import { takeUntil } from "rxjs/operators";
+import { TranslateService } from "@ngx-translate/core";
+import { ActionMessagesService } from "@app/services/action-messages/action-messages.service";
 
 interface ISummaryItems {
   total: number;
@@ -37,6 +39,8 @@ export class EcoeResultsComponent implements OnInit, OnDestroy {
   file_name_csv: string;
 
   progress: number;
+  private reportFailureShown = false;
+  private csvFailureShown = false;
   progress_csv: number;
 
   btn_csv: boolean = true;
@@ -49,11 +53,13 @@ export class EcoeResultsComponent implements OnInit, OnDestroy {
   ecoeName: any;
 
   private destroyed$: ReplaySubject<boolean> = new ReplaySubject(1);
-  
+
   constructor(
     private api: ApiService,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private messages: ActionMessagesService,
+    private translate: TranslateService
   ) {}
 
   ngOnInit(): void {
@@ -61,7 +67,7 @@ export class EcoeResultsComponent implements OnInit, OnDestroy {
       this.ecoeId = params.ecoeId;
     });
 
-    ECOE.fetch<ECOE>(this.ecoeId, { cache: false }).then((value) => {
+    ECOE.fetch<ECOE>(this.ecoeId).then((value) => {
       this.ecoe = value;
       this.ecoeID = this.ecoe.id;
 
@@ -100,8 +106,8 @@ export class EcoeResultsComponent implements OnInit, OnDestroy {
         this.shifts.show = this.show_planner;
       });
       if (this.job_id_reports) this.checkGenerated();
-      if (this.job_id_csv) {
-        this.updateProgressCsv();
+      if (this.ecoe.jobCsv) {
+        this.updateProgressCsv(this.ecoe.jobCsv);
       }
 
       return;
@@ -112,7 +118,7 @@ export class EcoeResultsComponent implements OnInit, OnDestroy {
     this.destroyed$.next(true);
     this.destroyed$.complete();
   }
-  
+
   onBack() {
     this.router.navigate(["/ecoe"]).finally();
   }
@@ -124,9 +130,13 @@ export class EcoeResultsComponent implements OnInit, OnDestroy {
     });
 
     var completation = setInterval(() => {
-      Job.fetch<Job>(this.job_id_reports, { cache: false }).then(() => {
+      Job.fetch<Job>(this.job_id_reports, { cache: false }).then((job) => {
         this.progress = this.ecoe_job_reports.progress;
-        if (this.progress == 100.0) {
+        if (this.isFailedJob(job)) {
+          // Trabajo terminado sin fichero: la API lo marca así al fallar
+          clearInterval(completation);
+          this.showJobFailure("report");
+        } else if (this.progress == 100.0) {
           clearInterval(completation);
           this.job_reports_file = this.ecoe_job_reports.uri;
           this.areGeneratedReport = true;
@@ -136,36 +146,61 @@ export class EcoeResultsComponent implements OnInit, OnDestroy {
     }, 500);
   }
 
+  /** Trabajo terminado (`complete`) pero sin fichero: ha fallado. */
+  private isFailedJob(job: Job): boolean {
+    return !!job && job.complete === true && !job.file;
+  }
+
+  /** Muestra el error de generación una sola vez por trabajo. */
+  private showJobFailure(kind: "report" | "csv") {
+    if (kind === "report") {
+      if (this.reportFailureShown) return;
+      this.reportFailureShown = true;
+    } else {
+      if (this.csvFailureShown) return;
+      this.csvFailureShown = true;
+    }
+    this.messages.createErrorMsg(this.translate.instant("ERROR_JOB_FAILED"), {
+      nzDuration: 8000,
+    });
+  }
+
   downloadGenerated() {
     this.api.getJobFile(this.job_id_reports, this.file_name_reports);
   }
 
-  generateEcoeData() {
+  async generateEcoeData() {
     this.progress_csv = 0;
+    this.csvFailureShown = false;
     this.btn_csv = false;
     this.btn_dwl_csv = false;
-    this.api
-      .postResource("ecoes/" + this.ecoeId + "/csv")
-      .pipe(takeUntil(this.destroyed$))
-      .subscribe(() => this.updateProgressCsv());
+    this.ecoe.generateCSV().then((job: Job) => {
+      this.job_id_csv = job.id;
+      this.ecoe_csv = job;
+      this.ecoe_csv.complete = false;
+      this.ecoe_csv.file = "ecoe_" + this.ecoeID + ".csv";
+      this.updateProgressCsv(job);
+    });
   }
-  async updateProgressCsv() {
-    await ECOE.fetch<ECOE>(this.ecoeId, { cache: false }).then(
-      (response) => this.job_id_csv = response.jobCsv.id
-    );
 
-    this.ecoe_csv = await Job.fetch<Job>(this.job_id_csv, { cache: false });
+  async updateProgressCsv(job: Job) {
+    this.ecoe_csv = job;
 
     this.file_name_csv = this.ecoe_csv.file;
 
     var completation_csv = setInterval(() => {
-      var progress = this.getProgressCsv().then((progress) => {
-        if (progress == 100) {
+      var progress = this.getProgressCsv(job).then((progress) => {
+        if (this.csvFailed) {
+          clearInterval(completation_csv);
+          this.btn_csv = true;
+          this.btn_dwl_csv = false;
+          this.showJobFailure("csv");
+        } else if (progress == 100) {
           clearInterval(completation_csv);
           this.btn_dwl_csv = true;
         }
       });
-    }, 500);
+    }, 1000);
   }
   downloadCSV() {
     this.api.getJobFile(this.job_id_csv, "csv_" + 'ecoe_' + this.ecoeID);
@@ -180,19 +215,19 @@ export class EcoeResultsComponent implements OnInit, OnDestroy {
       this.stages.total > 0 || this.rounds.total > 0 || this.shifts.total > 0
     );
   }
-  async getProgressCsv() {
-    return await Job.fetch<Job>(this.job_id_csv, { cache: false }).then(
-      (value) => {
-        this.progress_csv = value.progress;
-        if (this.progress_csv == 100.0) {
-          this.job_csv_file = this.ecoe_csv.uri;
-          this.areGeneratedCSV = true;
-          this.btn_csv = true;
-          this.btn_dwl_csv = true;
-        }
-        return value.progress;
-      }
-    );
+  private csvFailed = false;
+  async getProgressCsv(job: Job = null): Promise<number> {
+    const _job = await Job.fetch<Job>(job.id, { cache: false });
+    this.csvFailed = this.isFailedJob(_job);
+    if (this.csvFailed) return _job.progress;
+    this.progress_csv = _job.progress;
+    if (this.progress_csv == 100.0) {
+      this.job_csv_file = this.ecoe_csv.uri;
+      this.areGeneratedCSV = true;
+      this.btn_csv = true;
+      this.btn_dwl_csv = true;
+    }
+    return _job.progress;
   }
   async getTotalItems<T extends Item>(itemClass: new () => T): Promise<number> {
     const _pag: Pagination<Item> = await (itemClass as unknown as Item).query(
