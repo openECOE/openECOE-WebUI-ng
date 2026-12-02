@@ -1,3 +1,5 @@
+> Desde la versión 1.1.0 este fichero lo actualiza automáticamente un PR del bot tras cada versión publicada (git-cliff, ver `cliff.toml`).
+
 # Changelog
 All notable changes to this project will be documented in this file.
 

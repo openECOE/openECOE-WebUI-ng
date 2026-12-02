@@ -14,4 +14,4 @@
 - [ ] Tests añadidos o actualizados cuando procede
 - [ ] Sin secretos ni credenciales en el código ni en los ficheros de configuración
 - [ ] Textos de la interfaz en español («estudiante/estudiantado»)
-- [ ] PR relacionados en otros repositorios (`openECOE-API`, `docker`) enlazados:
+- [ ] PR relacionados en otros repositorios (`openECOE-API`, `openECOE-release`) enlazados:

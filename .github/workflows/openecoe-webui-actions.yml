@@ -3,8 +3,10 @@ name: Build and push Docker image
 # Publicación de imágenes (Docker Hub openecoe/webui):
 #   push a main o develop (transición) -> :develop y :sha-<7>
 #   tag vX.Y.Z-rc.N                    -> :X.Y.Z-rc.N y :uat
-#   tag vX.Y.Z                         -> :X.Y.Z y :latest
+#   tag vX.Y.Z                         -> no compila ni publica: la versión final la publica
+#                                         openECOE/openECOE-release retiquetando por digest la candidata
 #   pull_request                       -> solo build, sin login ni push
+# Cada imagen lleva las etiquetas OCI version y revision, y la variable OPENECOE_VERSION.
 
 on:
   workflow_dispatch:
@@ -28,7 +30,72 @@ env:
   IMAGE_NAME: openecoe/webui
 
 jobs:
+  # Calcula las etiquetas a partir de la ref (ver tabla al inicio del fichero).
+  # Para un tag final vX.Y.Z termina con éxito sin compilar ni publicar nada.
+  tags:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.tags.outputs.publish }}
+      version: ${{ steps.tags.outputs.version }}
+      main_tag: ${{ steps.tags.outputs.main_tag }}
+      dispatch_ref: ${{ steps.tags.outputs.dispatch_ref }}
+      tags: ${{ steps.tags.outputs.tags }}
+    steps:
+      - name: Compute image tags
+        id: tags
+        run: |
+          set -euo pipefail
+          short_sha="${GITHUB_SHA::7}"
+          publish="true"
+          main_tag=""
+          version=""
+          tags=""
+          dispatch_ref="main"
+          if [ "${GITHUB_EVENT_NAME}" = "pull_request" ]; then
+            publish="false"
+          else
+            case "${GITHUB_REF}" in
+              refs/heads/main|refs/heads/develop)
+                main_tag="develop"
+                version="develop"
+                tags="${IMAGE_NAME}:develop"$'\n'"${IMAGE_NAME}:sha-${short_sha}"
+                if [ "${GITHUB_REF_NAME}" = "develop" ]; then dispatch_ref="develop"; fi
+                ;;
+              refs/tags/*)
+                if [[ "${GITHUB_REF_NAME}" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-rc\.[0-9]+)?$ ]]; then
+                  if [ -z "${BASH_REMATCH[2]}" ]; then
+                    publish="false"
+                    echo "La versión final ${GITHUB_REF_NAME} la publica openECOE-release (retiqueta por digest la candidata): no se compila ni se publica nada."
+                  else
+                    version="${BASH_REMATCH[1]}${BASH_REMATCH[2]}"
+                    main_tag="${version}"
+                    tags="${IMAGE_NAME}:${version}"$'\n'"${IMAGE_NAME}:uat"
+                  fi
+                else
+                  echo "::error::El tag '${GITHUB_REF_NAME}' no encaja con vX.Y.Z ni vX.Y.Z-rc.N"
+                  exit 1
+                fi
+                ;;
+              *)
+                echo "::error::La ref '${GITHUB_REF}' no publica imagen (solo main, develop o tags vX.Y.Z[-rc.N])"
+                exit 1
+                ;;
+            esac
+          fi
+          {
+            echo "publish=${publish}"
+            echo "version=${version}"
+            echo "main_tag=${main_tag}"
+            echo "dispatch_ref=${dispatch_ref}"
+            echo "tags<<EOF_TAGS"
+            echo "${tags}"
+            echo "EOF_TAGS"
+          } >> "${GITHUB_OUTPUT}"
+          echo "Publicar: ${publish}. Etiquetas: ${tags}"
+
   build:
+    needs: tags
+    if: github.event_name == 'pull_request' || needs.tags.outputs.publish == 'true'
 
     runs-on: ubuntu-latest
 
@@ -53,57 +120,15 @@ jobs:
     # Karma no arranca con Angular 11 + Node 22 y yarn lint ya falla: no entran en la CI.
 
   docker:
-    if: github.event_name != 'pull_request'
-    needs: build
+    needs: [tags, build]
+    if: github.event_name != 'pull_request' && needs.tags.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    outputs:
-      main_tag: ${{ steps.tags.outputs.main_tag }}
-      dispatch_ref: ${{ steps.tags.outputs.dispatch_ref }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-
-      # Calcula las etiquetas a partir de la ref (ver tabla al inicio del fichero).
-      - name: Compute image tags
-        id: tags
-        run: |
-          set -euo pipefail
-          short_sha="${GITHUB_SHA::7}"
-          case "${GITHUB_REF}" in
-            refs/heads/main|refs/heads/develop)
-              main_tag="develop"
-              tags="${IMAGE_NAME}:develop"$'\n'"${IMAGE_NAME}:sha-${short_sha}"
-              dispatch_ref="main"
-              if [ "${GITHUB_REF_NAME}" = "develop" ]; then dispatch_ref="develop"; fi
-              ;;
-            refs/tags/*)
-              if [[ "${GITHUB_REF_NAME}" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)(-rc\.[0-9]+)?$ ]]; then
-                version="${BASH_REMATCH[1]}${BASH_REMATCH[2]}"
-                main_tag="${version}"
-                if [ -n "${BASH_REMATCH[2]}" ]; then moving="uat"; else moving="latest"; fi
-                tags="${IMAGE_NAME}:${version}"$'\n'"${IMAGE_NAME}:${moving}"
-                dispatch_ref="main"
-              else
-                echo "::error::El tag '${GITHUB_REF_NAME}' no encaja con vX.Y.Z ni vX.Y.Z-rc.N"
-                exit 1
-              fi
-              ;;
-            *)
-              echo "::error::La ref '${GITHUB_REF}' no publica imagen (solo main, develop o tags vX.Y.Z[-rc.N])"
-              exit 1
-              ;;
-          esac
-          {
-            echo "main_tag=${main_tag}"
-            echo "dispatch_ref=${dispatch_ref}"
-            echo "tags<<EOF_TAGS"
-            echo "${tags}"
-            echo "EOF_TAGS"
-          } >> "${GITHUB_OUTPUT}"
-          echo "Etiquetas: ${tags}"
 
       # Workaround: https://github.com/docker/build-push-action/issues/461
       - name: Setup Docker buildx
@@ -124,18 +149,25 @@ jobs:
           context: .
           file: ./Dockerfile
           push: true
-          tags: ${{ steps.tags.outputs.tags }}
+          tags: ${{ needs.tags.outputs.tags }}
+          build-args: |
+            OPENECOE_VERSION=${{ needs.tags.outputs.version }}
+          labels: |
+            org.opencontainers.image.version=${{ needs.tags.outputs.version }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
   one_for_all:
-    needs: docker
+    needs: [tags, docker]
+    if: needs.tags.outputs.publish == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: read
     env:
-      DISPATCH_REF: ${{ needs.docker.outputs.dispatch_ref }}
-      VERSION: ${{ needs.docker.outputs.main_tag }}
+      DISPATCH_REF: ${{ needs.tags.outputs.dispatch_ref }}
+      VERSION: ${{ needs.tags.outputs.main_tag }}
     steps:
       - name: Dispatch one-for-all build
         env:
@@ -143,7 +175,7 @@ jobs:
         run: |
           set -euo pipefail
           org="openECOE"
-          repo="docker"
+          repo="openECOE-release"
           workflow_id="build-one-for-all.yml"
 
           curl -fL \
