@@ -10,6 +10,8 @@ import { ServerStatusService } from "./services/server-status/server-status.serv
 import { ActionMessagesService } from "./services/action-messages/action-messages.service";
 import { NzMessageRef } from "ng-zorro-antd/message";
 import { GlobalErrorHandlerService } from "./services/error-handler.service";
+import { VersionService } from "./services/version/version.service";
+import { VersionInfo, isStaleBundle, shortCommit, versionsDiffer } from "./services/version/version.utils";
 
 @Component({
   selector: "app-root",
@@ -24,6 +26,14 @@ export class AppComponent implements OnInit {
 
   clientHeight: number;
 
+  webuiVersion: VersionInfo;
+  apiVersion: VersionInfo | null = null;
+  apiVersionLoaded: boolean = false;
+  staleBundle: boolean = false;
+  versionsMismatch: boolean = false;
+  aboutVisible: boolean = false;
+  shortCommit = shortCommit;
+
   organizationName: string;
 
   @ViewChild("backTop", { static: true }) backTop: ElementRef;
@@ -37,8 +47,10 @@ export class AppComponent implements OnInit {
     private serverStatusService: ServerStatusService,
     private actionMessageService: ActionMessagesService,
     private errorHandlerSvc: GlobalErrorHandlerService,
-    private ngZone: NgZone
+    private ngZone: NgZone,
+    private versionService: VersionService
   ) {
+    this.webuiVersion = this.versionService.webui;
     this.initializeTranslate();
 
     this.router.events
@@ -63,6 +75,70 @@ export class AppComponent implements OnInit {
     this.year = new Date().getFullYear().toString();
     this.checkServerStatus();
     this.handleErrors();
+    this.loadVersions();
+  }
+
+  loadVersions(): void {
+    this.versionService.getServed().subscribe((served) => {
+      this.staleBundle = isStaleBundle(this.webuiVersion, served);
+    });
+    this.versionService.getApi().subscribe((api) => {
+      this.apiVersion = api;
+      this.apiVersionLoaded = true;
+      this.versionsMismatch = versionsDiffer(this.webuiVersion, api);
+    });
+  }
+
+  get hasVersionWarning(): boolean {
+    return this.staleBundle || this.versionsMismatch;
+  }
+
+  get apiUnknown(): boolean {
+    return this.apiVersionLoaded && !this.apiVersion;
+  }
+
+  openAbout(): void {
+    this.aboutVisible = true;
+  }
+
+  closeAbout(): void {
+    this.aboutVisible = false;
+  }
+
+  aboutText(): string {
+    const w = this.webuiVersion;
+    const a = this.apiVersion;
+    const lines = [
+      `WebUI: ${w.version} (${w.commit}) compilada ${w.buildDate}`,
+      a ? `API: ${a.version} (${a.commit}) compilada ${a.buildDate}` : this.translate.instant("VERSION_API_UNKNOWN"),
+    ];
+    if (this.staleBundle) { lines.push(this.translate.instant("VERSION_STALE_CACHE")); }
+    if (this.versionsMismatch) { lines.push(this.translate.instant("VERSION_MISMATCH")); }
+    return lines.join("\n");
+  }
+
+  copyAbout(): void {
+    const text = this.aboutText();
+    const done = () => this.actionMessageService.createSuccessMsg(this.translate.instant("VERSION_COPIED"));
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, () => this.fallbackCopy(text, done));
+    } else {
+      this.fallbackCopy(text, done);
+    }
+  }
+
+  private fallbackCopy(text: string, done: () => void): void {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      if (document.execCommand("copy")) { done(); }
+    } finally {
+      document.body.removeChild(ta);
+    }
   }
 
   handleErrors() {
