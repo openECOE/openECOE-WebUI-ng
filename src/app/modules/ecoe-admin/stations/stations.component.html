@@ -169,7 +169,7 @@
                     [nzPlaceHolder]="('PARENT_PLACEHOLDER' | translate)"
                     nzFilterOption="true"
                     formControlName="parentStation"
-                    (nzOnSearch)="searchInSelect($event, getFormControl('name',i).value)"
+                    (nzOnSearch)="searchInSelect($event)"
                   >
                     <nz-option *ngFor="let option of selectOptions" [nzLabel]="option.name" [nzValue]="option.name"> </nz-option>
                   </nz-select>
