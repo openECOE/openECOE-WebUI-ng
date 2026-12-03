@@ -26,7 +26,7 @@
                 || (question.schema.type == 'grid')"
         [attr.rowspan]="1">
 
-      <nz-switch *ngIf="question.schema.type == 'radio'"
+      <nz-switch data-testid="opcion-vista-previa" *ngIf="question.schema.type == 'radio'"
                  (ngModelChange)="onOptionChange($event, option, question.schema.type)"
                  [ngModel]="editCacheOption[option.order]['checked']"
                  [nzCheckedChildren]="option.label"
@@ -34,7 +34,7 @@
                  [ngClass]="option.points < 0 ? 'negative-points' : 'positive-points'">
       </nz-switch>
 
-      <nz-switch *ngIf="question.schema.type == 'checkbox'"
+      <nz-switch data-testid="opcion-vista-previa" *ngIf="question.schema.type == 'checkbox'"
                  (ngModelChange)="onOptionChange($event, option, question.schema.type)"
                  [ngModel]="editCacheOption[option.order]['checked']"
                  [nzCheckedChildren]="option.label"
@@ -48,7 +48,7 @@
         </nz-radio-group>
       </ng-container>
 
-      <nz-switch *ngIf="question.schema.type == 'grid'"
+      <nz-switch data-testid="opcion-vista-previa" *ngIf="question.schema.type == 'grid'"
                  (ngModelChange)="onOptionChange($event, option, question.schema.type)"
                  [ngModel]="editCacheOption[option.order]['checked']"
                  [nzCheckedChildren]="option.label"

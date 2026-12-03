@@ -37,7 +37,7 @@
       <ng-template ngFor let-item [ngForOf]="questionsList">
         <tr *ngIf="item.schema" cdkDrag [cdkDragData]="item" (cdkDragStarted)="onDragStart()">
           <td nzAlign="right">
-            <i nz-icon nzType="swap" nzTheme="outline" style="transform: rotate(90deg);"></i>
+            <i nz-icon nzType="swap" data-testid="pregunta-asa-orden" nzTheme="outline" style="transform: rotate(90deg);"></i>
             {{item.order || "-"}}
         </td>
           <td>{{item.schema.description}}</td>
