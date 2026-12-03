@@ -35,7 +35,7 @@
       (cdkDropListDropped)="drop($event)" [cdkDropListConnectedTo]="preview ? null : connectedList"
       [cdkDropListData]="questionsList">
       <ng-template ngFor let-item [ngForOf]="questionsList">
-        <tr cdkDrag [cdkDragData]="item" (cdkDragStarted)="onDragStart()">
+        <tr *ngIf="item.schema" cdkDrag [cdkDragData]="item" (cdkDragStarted)="onDragStart()">
           <td nzAlign="right">
             <i nz-icon nzType="swap" nzTheme="outline" style="transform: rotate(90deg);"></i>
             {{item.order || "-"}}

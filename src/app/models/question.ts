@@ -190,8 +190,22 @@ export class Question extends Item {
   save(): Promise<this> {
     this.question_schema = this.questionSchema;
     this.max_points = this.maxPoints;
+    // El esquema no viaja en el POST, pero la instancia puede seguir pintándose
+    // (p. ej. la vista previa del asistente): se restaura al terminar
+    const schema = this.schema;
     delete this.schema;
-    return super.save();
+    const restore = (result: any) => {
+      if (this.schema === undefined) {
+        this.schema = schema;
+      }
+      if (result && result !== this && result.schema === undefined) {
+        result.schema = schema;
+      }
+    };
+    return super.save().then(
+      result => { restore(result); return result; },
+      error => { restore(null); throw error; }
+    );
   }
 
   update(data?: any, options?: ItemUpdateOptions): Promise<this> {
