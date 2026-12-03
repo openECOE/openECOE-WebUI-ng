@@ -12,6 +12,14 @@ RUN yarn install --frozen-lockfile
 
 COPY . /app
 
+ARG OPENECOE_VERSION=develop
+ARG GIT_COMMIT=-
+ARG OPENECOE_BUILD_DATE=-
+
+# Fija la versión en el código y en assets/version.json
+RUN printf "export const BUILD_VERSION = {version: '%s', commit: '%s', buildDate: '%s'};\n" "$OPENECOE_VERSION" "$GIT_COMMIT" "$OPENECOE_BUILD_DATE" > src/environments/version.ts \
+ && printf '{"version": "%s", "commit": "%s", "build_date": "%s"}\n' "$OPENECOE_VERSION" "$GIT_COMMIT" "$OPENECOE_BUILD_DATE" > src/assets/version.json
+
 RUN yarn build --configuration=production --output-path dist
 
 FROM nginx:alpine as ngi
