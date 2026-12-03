@@ -16,7 +16,7 @@
  *      along with openECOE-WebUI-ng.  If not, see <https://www.gnu.org/licenses/>.
  */
 
-import {MaxPointsRangeError, QuestionOld, QuestionCheckBox, QuestionOption, QuestionRadio, QuestionRange} from '@models/question';
+import {MaxPointsRangeError, Question, QuestionOld, QuestionCheckBox, QuestionOption, QuestionRadio, QuestionRange} from '@models/question';
 import {Item, ItemCache, POTION_CONFIG, POTION_RESOURCES, PotionBase, PotionModule} from '@openecoe/potion-client';
 import {TestBed} from '@angular/core/testing';
 import {environment} from '../../environments/environment';
@@ -196,5 +196,24 @@ describe('Test for Question', function () {
       });
     });
 
+  });
+});
+
+describe('Question.save() no envía schema y no lo pierde', () => {
+  it('schema queda no enumerable (fuera de toJSON) pero sigue presente; question_schema y max_points sí viajan', async () => {
+    const question = new Question();
+    question.schema = new QuestionRadio();
+    (question.schema as QuestionRadio).options = [{id_option: 0, label: 'a', order: 0, points: 2}];
+    spyOn(Item.prototype, 'save').and.callFake(function() {
+      expect(this.schema).toBeDefined();
+      const json = this.toJSON();
+      expect(Object.keys(json)).not.toContain('schema');
+      expect(json.question_schema).toContain('"type":"radio"');
+      expect(json.max_points).toBe(2);
+      return Promise.resolve(this);
+    });
+    const result = await question.save();
+    expect(result.schema).toBeDefined();
+    expect(result.schema.type).toBe('radio');
   });
 });

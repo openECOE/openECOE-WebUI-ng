@@ -190,22 +190,22 @@ export class Question extends Item {
   save(): Promise<this> {
     this.question_schema = this.questionSchema;
     this.max_points = this.maxPoints;
-    // El esquema no viaja en el POST, pero la instancia puede seguir pintándose
-    // (p. ej. la vista previa del asistente): se restaura al terminar
+    // El esquema no debe viajar en el POST/PATCH (toJSON de potion solo serializa propiedades
+    // enumerables), pero la instancia nunca puede quedarse sin él: se marca como no enumerable
+    Question.hideSchema(this);
     const schema = this.schema;
-    delete this.schema;
-    const restore = (result: any) => {
-      if (this.schema === undefined) {
-        this.schema = schema;
-      }
+    return super.save().then(result => {
       if (result && result !== this && result.schema === undefined) {
-        result.schema = schema;
+        Question.hideSchema(result, schema);
       }
-    };
-    return super.save().then(
-      result => { restore(result); return result; },
-      error => { restore(null); throw error; }
-    );
+      return result;
+    });
+  }
+
+  private static hideSchema(question: any, schema = question.schema) {
+    Object.defineProperty(question, 'schema', {
+      value: schema, enumerable: false, writable: true, configurable: true
+    });
   }
 
   update(data?: any, options?: ItemUpdateOptions): Promise<this> {
