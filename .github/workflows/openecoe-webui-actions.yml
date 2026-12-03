@@ -141,6 +141,10 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      - name: Fecha de compilación
+        id: build_date
+        run: echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
       # https://github.com/docker/build-push-action
       - name: Build and push Docker image
         id: build-and-push
@@ -152,6 +156,8 @@ jobs:
           tags: ${{ needs.tags.outputs.tags }}
           build-args: |
             OPENECOE_VERSION=${{ needs.tags.outputs.version }}
+            GIT_COMMIT=${{ github.sha }}
+            OPENECOE_BUILD_DATE=${{ steps.build_date.outputs.date }}
           labels: |
             org.opencontainers.image.version=${{ needs.tags.outputs.version }}
             org.opencontainers.image.revision=${{ github.sha }}
