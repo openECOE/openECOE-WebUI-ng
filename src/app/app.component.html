@@ -23,6 +23,14 @@
       </div>
       <nz-footer>
         <p>openECOE {{year}} - Universitas Miguel Hernández</p>
+        <p class="version-footer">
+          <a (click)="openAbout()" title="{{'VERSION_ABOUT' | translate}}">
+            <span *ngIf="hasVersionWarning" class="version-warning-dot"></span>
+            WebUI {{webuiVersion.version}} ({{shortCommit(webuiVersion.commit)}}) ·
+            <ng-container *ngIf="apiVersion">API {{apiVersion.version}} ({{shortCommit(apiVersion.commit)}})</ng-container>
+            <ng-container *ngIf="!apiVersion">{{'VERSION_API_UNKNOWN' | translate}}</ng-container>
+          </a>
+        </p>
       </nz-footer>
       <nz-back-top [nzTarget]="TopDiv" #backTop></nz-back-top>
     </div>
@@ -36,3 +44,45 @@
             [nzBodyStyle]="{'padding':'0'}">
   <app-menu (menu_close_event)="toCollapse($event)"></app-menu>
 </nz-drawer>
+
+<nz-modal [(nzVisible)]="aboutVisible"
+          [nzTitle]="'VERSION_ABOUT' | translate"
+          [nzFooter]="aboutFooter"
+          (nzOnCancel)="closeAbout()">
+  <ng-container *nzModalContent>
+    <nz-alert *ngIf="staleBundle" nzType="warning" nzShowIcon
+              [nzMessage]="'VERSION_STALE_CACHE' | translate" style="margin-bottom: 8px"></nz-alert>
+    <nz-alert *ngIf="versionsMismatch" nzType="info" nzShowIcon
+              [nzMessage]="'VERSION_MISMATCH' | translate" style="margin-bottom: 8px"></nz-alert>
+    <nz-alert *ngIf="apiUnknown" nzType="warning" nzShowIcon
+              [nzMessage]="'VERSION_API_UNKNOWN' | translate" style="margin-bottom: 8px"></nz-alert>
+    <table class="version-table">
+      <thead>
+        <tr>
+          <th>{{'VERSION_COMPONENT' | translate}}</th>
+          <th>{{'VERSION_VERSION' | translate}}</th>
+          <th>{{'VERSION_COMMIT' | translate}}</th>
+          <th>{{'VERSION_BUILD_DATE' | translate}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>WebUI</td>
+          <td>{{webuiVersion.version}}</td>
+          <td>{{shortCommit(webuiVersion.commit)}}</td>
+          <td>{{webuiVersion.buildDate}}</td>
+        </tr>
+        <tr>
+          <td>API</td>
+          <td>{{apiVersion ? apiVersion.version : '-'}}</td>
+          <td>{{apiVersion ? shortCommit(apiVersion.commit) : '-'}}</td>
+          <td>{{apiVersion ? apiVersion.buildDate : '-'}}</td>
+        </tr>
+      </tbody>
+    </table>
+  </ng-container>
+</nz-modal>
+<ng-template #aboutFooter>
+  <button nz-button nzType="default" (click)="copyAbout()">{{'VERSION_COPY' | translate}}</button>
+  <button nz-button nzType="primary" (click)="closeAbout()">{{'VERSION_CLOSE' | translate}}</button>
+</ng-template>
