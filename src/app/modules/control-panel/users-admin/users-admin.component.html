@@ -41,13 +41,13 @@
     <th nzWidth="450px">{{"ROLES" | translate}}</th>
     <th nzWidth="250px">
       <nz-button-group>
-        <button nz-button [nzType]="'primary'" class="margin-left"
+        <button nz-button [nzType]="'primary'" class="margin-left" data-testid="tabla-anadir"
                 [nz-tooltip] [nzTooltipTitle]="'ADD_USER' | translate"
                 (click)="showModal()">
           <i nz-icon nzType="plus-circle" nzTheme="twotone" icon-16></i>
         </button>
         <app-upload-and-parse [parserFile]="usersParser" (parserResult)="importUsers($event)"></app-upload-and-parse>
-        <button nz-button nzType="danger" class="margin-left"
+        <button nz-button nzType="danger" class="margin-left" data-testid="usuarios-borrar-seleccion"
                 [nz-tooltip] [nzTooltipTitle]="'DELETE_SELECTED' | translate"
                 (click)="delSelected()">
           <i nz-icon nzType="delete" icon-16></i>

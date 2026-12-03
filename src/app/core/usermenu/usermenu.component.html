@@ -1,4 +1,4 @@
-<a class="user" *ngIf="userData" nz-dropdown [nzDropdownMenu]="menu" nzTrigger="click">
+<a class="user" data-testid="menu-usuario" *ngIf="userData" nz-dropdown [nzDropdownMenu]="menu" nzTrigger="click">
   <i nz-icon nzType="user" nzTheme="outline"></i> 
     {{userData?.user?.name}}
   <i nz-icon nzType="caret-down"></i>
