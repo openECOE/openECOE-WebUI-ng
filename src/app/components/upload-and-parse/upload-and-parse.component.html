@@ -32,6 +32,7 @@
 
   <ng-template #importTemplate>
     <div [style]="isStation ? 'height: 250px' : 'height: 85%'">
+      <div data-testid="importar-fichero">
       <nz-upload [nzMultiple]="false"
                 [nzAccept]="'.csv,.json,.station'"
                 [nzCustomRequest]="handleUpload"
@@ -45,6 +46,7 @@
           {{ 'DO_NOT_SELECT_OR_DRAG_MORE_THAN_ONE_FILE' | translate }}
         </p>
       </nz-upload>
+      </div>
     </div>
     <div [style]="isStation ? '' : 'height: 15%'" *ngIf="parserFile">
       <nz-row nzType="flex" nzAlign="middle" nzJustify="center">

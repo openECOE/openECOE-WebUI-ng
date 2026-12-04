@@ -414,12 +414,10 @@ export class StudentsComponent implements OnInit {
     }
 
     this.saveStudents(parserResult as Array<any>)
-      .then(() => {
-        this.loadStudents();
+      .catch(() => {
+        // Los errores por fila ya se muestran en el panel de errores
       })
-      .catch(err => {
-        console.error('save ERROR: ', err);
-      });
+      .finally(() => this.loadStudents());
   }
 
   /**

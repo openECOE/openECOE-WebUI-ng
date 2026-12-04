@@ -52,13 +52,13 @@
         {{"NAME" | translate}}</th>
       <th nzAlign="right" nzRight>
         <nz-button-group>
-          <button nz-button [nzType]="'primary'" class="margin-left"
+          <button nz-button data-testid="tabla-anadir" [nzType]="'primary'" class="margin-left"
                   [nz-tooltip] [nzTooltipTitle]="'ADD_STUDENT' | translate"
                   (click)="showDrawer()">
             <i nz-icon [nzType]="'plus-circle'" nzTheme="twotone" icon-16></i>
           </button>
           <app-upload-and-parse [parserFile]="studentsParser" (parserResult)="importStudents($event)"></app-upload-and-parse>
-          <button nz-button
+          <button nz-button data-testid="estudiantes-borrar-seleccion"
             nz-popconfirm [nzPopconfirmTitle]="'DELETE_SELECTED_CONFIRMATION' | translate"
             (nzOnConfirm)="deleteSelected()"
             [nzOkText]="'DELETE_SELECTED' | translate"
@@ -96,7 +96,7 @@
           </ng-container>
 
           <ng-container *ngIf="editCache[item.id].edit">
-            <input type="text" nz-input [nzSize]="'small'" style="width: 80%;" [(ngModel)]="editCache[item.id].dni">
+            <input type="text" nz-input data-testid="estudiante-dni" [nzSize]="'small'" style="width: 80%;" [(ngModel)]="editCache[item.id].dni">
           </ng-container>
         </td>
 
@@ -106,7 +106,7 @@
           </ng-container>
 
           <ng-container *ngIf="editCache[item.id].edit">
-            <input type="text" nz-input [nzSize]="'small'" [(ngModel)]="editCache[item.id].surnames">
+            <input type="text" nz-input data-testid="estudiante-apellidos" [nzSize]="'small'" [(ngModel)]="editCache[item.id].surnames">
           </ng-container>
         </td>
 
@@ -116,7 +116,7 @@
           </ng-container>
 
           <ng-container *ngIf="editCache[item.id].edit">
-            <input type="text" nz-input [nzSize]="'small'" [(ngModel)]="editCache[item.id].name">
+            <input type="text" nz-input data-testid="estudiante-nombre" [nzSize]="'small'" [(ngModel)]="editCache[item.id].name">
           </ng-container>
         </td>
         <td text-right>

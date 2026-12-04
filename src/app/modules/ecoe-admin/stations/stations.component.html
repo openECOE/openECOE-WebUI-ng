@@ -35,7 +35,7 @@
       <th nzWidth="140px">{{"CHILD_STATIONS" | translate}}</th>
       <th nzWidth="240px">
         <nz-button-group class="margin-left">
-          <button nz-button [nzType]="'primary'"
+          <button nz-button [nzType]="'primary'" data-testid="tabla-anadir"
                   [nz-tooltip] [nzTooltipTitle]="'ADD_STATION' | translate"
                   (click)="showDrawer()">
             <i nz-icon [nzType]="'plus-circle'" nzTheme="twotone" icon-16></i>
@@ -159,6 +159,7 @@
               <nz-form-item>
                 <nz-form-control [nzErrorTip]="'PARENT_PLACEHOLDER' | translate">
                   <nz-select
+                    data-testid="estacion-padre"
                     nzShowSearch
                     nzServerSearch
 
@@ -169,9 +170,11 @@
                     [nzPlaceHolder]="('PARENT_PLACEHOLDER' | translate)"
                     nzFilterOption="true"
                     formControlName="parentStation"
-                    (nzOnSearch)="searchInSelect($event, getFormControl('name',i).value)"
+                    (nzOnSearch)="searchInSelect($event)"
                   >
-                    <nz-option *ngFor="let option of selectOptions" [nzLabel]="option.name" [nzValue]="option.name"> </nz-option>
+                    <nz-option *ngFor="let option of selectOptions" nzCustomContent [nzLabel]="option.name" [nzValue]="option.name">
+                      <span data-testid="estacion-padre-opcion">{{ option.name }}</span>
+                    </nz-option>
                   </nz-select>
                 </nz-form-control>
               </nz-form-item>

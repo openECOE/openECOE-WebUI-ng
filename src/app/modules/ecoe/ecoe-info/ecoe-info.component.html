@@ -6,8 +6,8 @@
     [nzTitle]="titleTemplate"
   >
   <ng-template #titleTemplate>
-    {{ecoeName}}
-    <a (click)="showECOENameDrawer(true)" nz-tooltip [nzTooltipTitle]=" 'EDIT' | translate">
+    <span data-testid="ecoe-titulo">{{ecoeName}}</span>
+    <a data-testid="ecoe-renombrar" (click)="showECOENameDrawer(true)" nz-tooltip [nzTooltipTitle]=" 'EDIT' | translate">
       <span nz-icon nzType="edit" nzTheme="outline"></span>
     </a>
   </ng-template>
@@ -17,6 +17,10 @@
         *ngIf="(ecoe?.status | uppercase) == 'DRAFT'"
         nz-button
         class="success"
+        data-testid="ecoe-publicar"
+        role="button"
+        tabindex="0"
+        (keydown.enter)="publishECOE()"
         (click)="publishECOE()"
         [nzLoading]="changing_state"
       >
@@ -28,6 +32,10 @@
         *ngIf="(ecoe?.status | uppercase) == 'PUBLISHED'"
         nz-button
         class="warning"
+        data-testid="ecoe-borrador"
+        role="button"
+        tabindex="0"
+        (keydown.enter)="draftECOE()"
         (click)="draftECOE()"
         [nzLoading]="changing_state"
       >
@@ -38,6 +46,9 @@
       <a
         nz-button
         class="error"
+        data-testid="ecoe-archivar"
+        role="button"
+        tabindex="0"
         nz-popconfirm
         [nzPopconfirmTitle]="'ARCHIVE_CONFIRMATION' | translate"
         (nzOnConfirm)="deleteEcoe()"
@@ -231,7 +242,7 @@
         [nzTitle]="'EDIT_ECOE' | translate"
         (nzOnClose)="showECOENameDrawer(false)"
       >
-        <form nz-form [formGroup]="ecoe_name_form">
+        <form nz-form data-testid="ecoe-cajon-renombrar" [formGroup]="ecoe_name_form">
           <nz-form-item>
             <nz-form-label
               style="text-align: left"

@@ -5,7 +5,7 @@
     <ng-container *ngFor="let organization of organizationsList">
       <nz-list [nzHeader]="organization.name" padding>
         <ng-container *ngIf="organization.chronos && organization.chronos.length > 0">
-          <nz-list-item *ngFor="let ecoeConfig of organization.chronos">
+          <nz-list-item *ngFor="let ecoeConfig of organization.chronos" [attr.data-testid]="'outside-ecoe-' + ecoeConfig.ecoe.id">
             <nz-row width-100>
               <nz-col nzMd="6">
                 <h2><strong>{{ ecoeConfig.ecoe.name | uppercase }}</strong><br>
@@ -15,6 +15,7 @@
               <ng-container *ngFor="let round of ecoeConfig.rounds">
                 <nz-col [nzMd]="ecoeConfig.rounds.length > 2 ? (18 / ecoeConfig.rounds.length) : 6">
                   <nz-card success-color no-padding pointer nzHoverable margin-left
+                           [attr.data-testid]="'outside-ronda-' + round.id"
                            class="not-completed"
                            [routerLink]="['./ecoe', ecoeConfig.ecoe.id, 'round' , round.id]">
                     <h3 text-center class="color-white bold">

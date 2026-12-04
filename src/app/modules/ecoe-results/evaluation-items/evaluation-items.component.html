@@ -23,6 +23,7 @@
   <nz-content *ngIf="results">
     <h1>{{ "ITEMS_EVAL_INFO" | translate : { ecoe_name: ecoe_name } }}</h1>
     <nz-table
+      data-testid="tabla-items"
       #table
       [nzData]="results"
       [nzShowPagination]="true"

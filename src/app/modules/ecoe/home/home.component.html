@@ -47,6 +47,7 @@
                 nz-button
                 nzSize="large"
                 nzBlock
+                data-testid="ecoe-crear"
                 (click)="showCreateEcoe = true"
                 nzType="dashed"
               >
@@ -65,18 +66,18 @@
           *ngFor="let item of ecoesList"
         >
           <nz-list-item>
-            <nz-card [nzTitle]="cardTitleTemplate">
+            <nz-card [nzTitle]="cardTitleTemplate" data-testid="ecoe-tarjeta" [attr.data-ecoe-nombre]="item.name">
               <ng-template #cardTitleTemplate>
                 <div style="display: flex; justify-content: space-between; align-items: center;">
                   <span>{{ item.name }}</span>
                   <div>
-                    <a (click)="showEditEcoeDrawer(item)" nz-tooltip [nzTooltipTitle]=" 'EDIT' | translate"  style="margin-right: 15px;">
+                    <a data-testid="ecoe-editar" (click)="showEditEcoeDrawer(item)" nz-tooltip [nzTooltipTitle]=" 'EDIT' | translate"  style="margin-right: 15px;">
                       <span nz-icon nzType="edit" nzTheme="outline"></span>
                     </a>
-                    <a (click)="exportECOE(item)" nz-tooltip [nzTooltipTitle]=" 'EXPORT' | translate"  style="margin-right: 15px;">
+                    <a data-testid="ecoe-exportar" (click)="exportECOE(item)" nz-tooltip [nzTooltipTitle]=" 'EXPORT' | translate"  style="margin-right: 15px;">
                       <span nz-icon nzType="download" nzTheme="outline"></span>
                     </a>
-                    <a (click)="cloneECOE(item)" nz-tooltip [nzTooltipTitle]=" 'DUPLICATE' | translate">
+                    <a data-testid="ecoe-duplicar" (click)="cloneECOE(item)" nz-tooltip [nzTooltipTitle]=" 'DUPLICATE' | translate">
                       <span nz-icon nzType="copy" nzTheme="outline"></span>
                     </a>
                   </div>
@@ -85,6 +86,7 @@
 
               <a
                 nz-button
+                data-testid="ecoe-abrir"
                 [routerLink]="[
                   '/ecoe/' +
                     item['id'] +
@@ -117,9 +119,13 @@
           *ngFor="let item of ecoesDelist"
         >
           <nz-list-item>
-            <nz-card [nzTitle]="item.name">
+            <nz-card [nzTitle]="item.name" data-testid="ecoe-tarjeta" [attr.data-ecoe-nombre]="item.name">
               <a
                 nz-button
+                data-testid="ecoe-restaurar"
+                role="button"
+                tabindex="0"
+                (keydown.enter)="restoreEcoe(item['id'])"
                 nzSize="large"
                 nzBlock
                 nzType="primary"
@@ -143,7 +149,7 @@
   [nzTitle]="'CREATE_ECOE' | translate"
   (nzOnClose)="closeDrawer()"
 >
-  <form nz-form [formGroup]="validateForm" (ngSubmit)="submitFormECOE(validateForm)" style="width: 95%;">
+  <form nz-form data-testid="ecoe-cajon-crear" [formGroup]="validateForm" (ngSubmit)="submitFormECOE(validateForm)" style="width: 95%;">
     <nz-form-item>
       <nz-form-control nzHasFeedback [nzValidatingTip]="'VALIDATING' | translate" [nzErrorTip]="userErrorTpl">
         <input nz-input formControlName="ecoeName" [placeholder]="'ECOE_NAME' | translate" />
@@ -166,6 +172,7 @@
   <div style="width: 95%; margin-top: 20px;height: 200px;">
     <nz-divider nzText="o"></nz-divider>
     <h3>{{ "IMPORT_ECOE" | translate }}</h3>
+    <div data-testid="ecoe-importar-fichero">
     <nz-upload
       [nzMultiple]="false"
       [nzAccept]="'.json,.ecoe'"
@@ -181,6 +188,7 @@
         {{ 'DO_NOT_SELECT_OR_DRAG_MORE_THAN_ONE_FILE' | translate }}
       </p>
     </nz-upload>
+    </div>
 
   </div>
 
@@ -193,7 +201,7 @@
   [nzTitle]="'EDIT_ECOE' | translate"
   (nzOnClose)="closeDrawer()"
 >
-  <form nz-form [formGroup]="validateForm" (ngSubmit)="submitFormEditECOE(validateForm)" style="width: 95%;">
+  <form nz-form data-testid="ecoe-cajon-editar" [formGroup]="validateForm" (ngSubmit)="submitFormEditECOE(validateForm)" style="width: 95%;">
     <nz-form-item>
       <nz-form-control nzHasFeedback [nzValidatingTip]="'VALIDATING' | translate" [nzErrorTip]="userErrorTpl">
         <input nz-input formControlName="ecoeName" [placeholder]="'ECOE_NAME' | translate" [value]="ecoe?.name"/>
