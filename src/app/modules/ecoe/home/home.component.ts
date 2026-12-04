@@ -347,18 +347,21 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   submitECOENameForm(value: any) {
-    new ECOE(this.ecoe).update({name: value.ecoeName}).then(
+    // Los elementos de la lista se cargan sin sus relaciones (skipRelations): la
+    // respuesta del PATCH se pide igual, para no resolver referencias que la
+    // lista nunca cargó.
+    new ECOE(this.ecoe).update({name: value.ecoeName}, {skip: this.skipRelations}).then(
       response => {
         this.message.createSuccessMsg(this.translate.instant('OK_REQUEST_CONTENT'), {nzDuration: 5000});
-        this.ecoe = response;
-        this.ecoeName = this.ecoe.name;
+        this.ecoe.name = response.name;
+        this.ecoeName = response.name;
+        return this.loadEcoes();
       }
     ).catch(
       error => {
         this.message.createErrorMsg(
-          this.translate.instant(error.status === 409 ? 'ERROR_DUPLICATE_ECOE' : 'ERROR_REQUEST_CONTENT'),
+          this.translate.instant(error && error.status === 409 ? 'ERROR_DUPLICATE_ECOE' : 'ERROR_REQUEST_CONTENT'),
           {nzDuration: 5000});
-        value.setValue(this.ecoe.name);
       }
     ).finally(
       () => {

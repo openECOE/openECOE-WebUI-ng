@@ -11,6 +11,7 @@
                     [nzButtonStyle]="'solid'"
                     (ngModelChange)="changeRadioAnswer(answer, $event, true)">
       <label nz-radio-button
+            [attr.data-testid]="'opcion-' + cb.option.id_option"
             *ngFor="let cb of RadioOptions; let indexOption = index"
             [nzValue]="cb.option.id_option"
             [ngClass]="cb.class"
@@ -22,6 +23,7 @@
 
     <ng-template #singleRadio>
       <nz-switch nz-row
+                [attr.data-testid]="'opcion-' + RadioOptions[0].option.id_option"
                 [ngClass]="RadioOptions[0].class"
                 [nzCheckedChildren]="RadioOptions[0].option.label"
                 [nzUnCheckedChildren]="RadioOptions[0].option.label"

@@ -159,6 +159,7 @@
               <nz-form-item>
                 <nz-form-control [nzErrorTip]="'PARENT_PLACEHOLDER' | translate">
                   <nz-select
+                    data-testid="estacion-padre"
                     nzShowSearch
                     nzServerSearch
 
@@ -171,7 +172,9 @@
                     formControlName="parentStation"
                     (nzOnSearch)="searchInSelect($event)"
                   >
-                    <nz-option *ngFor="let option of selectOptions" [nzLabel]="option.name" [nzValue]="option.name"> </nz-option>
+                    <nz-option *ngFor="let option of selectOptions" nzCustomContent [nzLabel]="option.name" [nzValue]="option.name">
+                      <span data-testid="estacion-padre-opcion">{{ option.name }}</span>
+                    </nz-option>
                   </nz-select>
                 </nz-form-control>
               </nz-form-item>

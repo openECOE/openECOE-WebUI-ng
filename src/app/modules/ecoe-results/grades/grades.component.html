@@ -30,6 +30,7 @@
       ></span>
     </button>
     <nz-table
+      data-testid="tabla-notas"
       #table
       [nzData]="results"
       [nzShowPagination]="true"
@@ -93,6 +94,7 @@
 
     <h1>{{ "RESULTS_BY_AREA" | translate : { numalumnos: totalItems } }}</h1>
     <nz-table
+      data-testid="tabla-notas-area"
       #tableByArea
       [nzData]="bodyResultsByArea"
       [nzShowPagination]="true"
