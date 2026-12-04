@@ -22,11 +22,11 @@
   </nz-page-header>
 </nz-content>
 <nz-button-group style="display: flex; justify-content: end; width: 100%; margin-bottom: 20px;">
-  <button (click)="saveTemplate()" nz-button nzSize="large"><span nz-icon nzType="save"></span>
+  <button data-testid="informes-guardar" (click)="saveTemplate()" nz-button nzSize="large"><span nz-icon nzType="save"></span>
     {{ "SAVE_TEMPLATE" | translate }}
   </button>
 
-  <button (click)="generateResult()" nz-button nzType="primary" nzSize="large" style="margin-left: 20px;"><span nz-icon nzType="plus-circle"></span>
+  <button data-testid="informes-generar" (click)="generateResult()" nz-button nzType="primary" nzSize="large" style="margin-left: 20px;"><span nz-icon nzType="plus-circle"></span>
     {{ "GENERATE" | translate }}
   </button>
 </nz-button-group>
@@ -38,6 +38,6 @@
   [nzMessage]="'TEMPLATE_IMAGES_NOTE' | translate"
 ></nz-alert>
 
-<div class="jodit-center">
+<div class="jodit-center" data-testid="informes-editor">
   <jodit-editor [config]="config" [(ngModel)]="editorContent" style="justify-content: center;"></jodit-editor>
 </div>
