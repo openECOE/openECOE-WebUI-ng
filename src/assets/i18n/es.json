@@ -345,6 +345,7 @@
   "DOWNLOAD_WORD": "Descargar Word",
   "UPLOAD_WORD": "Importar Word",
   "SAVE_TEMPLATE": "Guardar plantilla",
+  "TEMPLATE_EMPTY": "La plantilla está vacía: escribe o importa el contenido del informe antes de generar",
   "TEMPLATE_SAVED": "Plantilla guardada correctamente",
   "TEMPLATE_IMAGES_NOTE": "Las imágenes de la plantilla deben ir incrustadas (formato data:); los recursos externos (URL, ficheros) se bloquean al generar el PDF.",
   "ERROR_RESULTS_LOAD": "No se pudieron cargar los resultados.",

@@ -384,7 +384,20 @@ export class GenerateReportsComponent implements OnInit {
     this.message.create(type, this.translate.instant('TEMPLATE_SAVED'));
   }
 
+  /** Indica si el editor no tiene texto (descontando etiquetas HTML y espacios). */
+  isTemplateEmpty(): boolean {
+    const text = (this.editorContent || '')
+      .replace(/<[^>]*>/g, '')
+      .replace(/&nbsp;|&#160;/gi, ' ')
+      .replace(/\s+/g, '');
+    return text.length === 0;
+  }
+
   async generateResult() {
+    if (this.isTemplateEmpty()) {
+      this.message.warning(this.translate.instant('TEMPLATE_EMPTY'));
+      return;
+    }
     // Primero se guarda la plantilla; solo si va bien se lanza la generación
     if (!(await this.saveTemplate())) {
       return;
