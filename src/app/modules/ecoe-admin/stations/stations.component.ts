@@ -121,7 +121,8 @@ export class StationsComponent implements OnInit {
       }
     }
 
-    if (excludeStation) {
+    // Solo se filtra por orden si se recibe una estación con orden (edición en la tabla)
+    if (excludeStation && typeof excludeStation === 'object' && excludeStation.order != null) {
       this.selectOptions = this.selectOptions.filter(item => item.order < excludeStation.order);
     }
   }

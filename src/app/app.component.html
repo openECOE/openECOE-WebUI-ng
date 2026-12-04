@@ -25,7 +25,7 @@
         <p>openECOE {{year}} - Universitas Miguel Hernández</p>
         <p class="version-footer">
           <a (click)="openAbout()" title="{{'VERSION_ABOUT' | translate}}">
-            <span *ngIf="hasVersionWarning" class="version-warning-dot"></span>
+            <span *ngIf="hasVersionWarning" class="version-warning-dot" data-testid="version-aviso-cache"></span>
             WebUI {{webuiVersion.version}} ({{shortCommit(webuiVersion.commit)}}) ·
             <ng-container *ngIf="apiVersion">API {{apiVersion.version}} ({{shortCommit(apiVersion.commit)}})</ng-container>
             <ng-container *ngIf="!apiVersion">{{'VERSION_API_UNKNOWN' | translate}}</ng-container>

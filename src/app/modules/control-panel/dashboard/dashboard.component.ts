@@ -32,7 +32,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
       this.userService.userDataChange
         .pipe(takeUntil(this.destroyed$))
         .subscribe((userData: UserLogged) => {
-          this.loadUserData(userData)
+          if (userData) {
+            this.loadUserData(userData);
+          }
         });
     }
   }

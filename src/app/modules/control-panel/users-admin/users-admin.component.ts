@@ -1,4 +1,4 @@
-import {Component, EventEmitter, Inject, inject, Input, NgZone, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, Inject, inject, Input, NgZone, OnDestroy, OnInit, Output} from '@angular/core';
 import {Role, RoleType, User, UserLogged} from '@app/models';
 import {SharedService} from '@services/shared/shared.service';
 import {AbstractControl, FormArray, FormBuilder, FormControl, FormGroup, ValidationErrors, Validators} from '@angular/forms';
@@ -13,7 +13,8 @@ import { NzSafeAny } from 'ng-zorro-antd/core/types';
 
 import { findLast } from '@angular/compiler/src/directive_resolver';
 import { TranslateService } from '@ngx-translate/core';
-import { Observable, Observer } from 'rxjs';
+import { Observable, Observer, ReplaySubject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 import { ParserFile } from '@app/components/upload-and-parse/upload-and-parse.component';
 import { Item } from '@openecoe/potion-client';
 
@@ -28,7 +29,8 @@ interface UserItem extends User {
   templateUrl: "./users-admin.component.html",
   styleUrls: ["./users-admin.component.less"],
 })
-export class UsersAdminComponent implements OnInit {
+export class UsersAdminComponent implements OnInit, OnDestroy {
+  private destroyed$: ReplaySubject<boolean> = new ReplaySubject(1);
   user: UserLogged;
   activeUser: User;
 
@@ -85,7 +87,10 @@ export class UsersAdminComponent implements OnInit {
 
   async ngOnInit() {
     this.listRoles = await this.getRoles();
-    this.userService.userDataChange.subscribe((user) => {
+    this.userService.userDataChange.pipe(takeUntil(this.destroyed$)).subscribe((user) => {
+      if (!user) {
+        return;
+      }
       this.user = user;
       this.activeUser = this.user.user;
       this.loadUsers();
@@ -94,10 +99,18 @@ export class UsersAdminComponent implements OnInit {
     });
 
     this.user = this.userService.userData;
+    if (!this.user) {
+      return;
+    }
     this.activeUser = this.user.user;
     this.getUserForm();
     this.loadUsers();
     this.FilteredRolesByUsers();
+  }
+
+  ngOnDestroy(): void {
+    this.destroyed$.next(true);
+    this.destroyed$.complete();
   }
 
  // Filter roles by user

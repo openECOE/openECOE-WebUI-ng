@@ -15,7 +15,7 @@
             <div nz-row nzJustify="center" nzType="flex">
               <div nz-col text-center>
                   <nz-form-control>
-                    <nz-tag nzChecked="true"><h3 color-white bold>{{contrl.value.points}}<br/><span>{{'POINTS' | translate}}</span></h3></nz-tag>
+                    <nz-tag nzChecked="true"><h3 color-white bold data-testid="pregunta-total-puntos">{{contrl.value.points}}<br/><span>{{'POINTS' | translate}}</span></h3></nz-tag>
                   </nz-form-control>
               </div>
             </div>
@@ -34,6 +34,7 @@
                 <!--AREA-->
                   <nz-form-control [nzErrorTip]="'AREA_INPUT_REQUIRED' | translate">
                     <nz-select
+                      data-testid="pregunta-area"
                       [nzPlaceHolder]="'AREA' | translate"
                       [nzShowSearch]="true"
                       formControlName="area"
@@ -48,7 +49,7 @@
               <div nz-col>
                 <!--QUESTION TYPE-->
                   <nz-form-control>
-                    <nz-select (ngModelChange)="onQuestionTypeChange($event)"
+                    <nz-select data-testid="pregunta-tipo" (ngModelChange)="onQuestionTypeChange($event)"
                                [nzShowSearch]="true"
                                [nzPlaceHolder]="'QUESTION_TYPE' | translate"
                                formControlName="questionType">

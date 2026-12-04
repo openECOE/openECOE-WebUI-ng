@@ -79,6 +79,9 @@ export class HomeComponent implements OnInit, OnDestroy {
       this.loadEcoes();
     } else {
       this.userService.userDataChange.pipe(takeUntil(this.destroyed$)).subscribe((user) => {
+        if (!user) {
+          return;
+        }
         this.user = user;
         this.organization = this.user.user.organization;
         this.loadEcoes();
@@ -86,18 +89,23 @@ export class HomeComponent implements OnInit, OnDestroy {
     }
   }
 
+  private readonly skipRelations = ['jobReports','jobCsv','organization','stages','stations','schedules','students','rounds','shifts','evaluators'];
+  private loadSeq = 0;
+  private delistSeq = 0;
+
   async loadEcoes(): Promise<void> {
-    const query = {
-      where: {organization: this.user.user.organization},
-      sort: {$uri: false},
-      perPage: 100
+    if (!this.user || !this.user.user) {
+      return;
     }
-
-    this.ecoesList = (await ECOE.query(query, {
-      paginate: false,
-      cache: false, skip:['jobReports','jobCsv','organization','stages','stations','schedules','students','rounds','shifts','evaluators']
-    })) as ECOE[];
-
+    const seq = ++this.loadSeq;
+    const where = {organization: this.user.user.organization};
+    const skip = this.skipRelations;
+    const all = await this.fetchAllPages((page) =>
+      ECOE.query({where, sort: {$uri: false}, page, perPage: 200}, {paginate: false, cache: false, skip}));
+    // Si hay otra recarga en curso, la última es la que manda (evita duplicados y parpadeo)
+    if (seq === this.loadSeq) {
+      this.ecoesList = all;
+    }
   }
 
   closeDrawer() {
@@ -114,16 +122,16 @@ export class HomeComponent implements OnInit, OnDestroy {
   showDelisted() {
     this.Listed = false;
     this.Delisted = true;
-    //Llamamos a ECOE(la clase), no a ecoe(instancia de la clase)
-    ECOE.archive(
-      {
-        page: 1,
-        perPage: 50,
-        sort: { $uri: false },
-      },
-      { paginate: true, cache: false }
+    const seq = ++this.delistSeq;
+    // Llamamos a ECOE (la clase), no a ecoe (instancia de la clase)
+    const where = this.organization ? {organization: this.organization} : undefined;
+    this.fetchAllPages((page) =>
+      ECOE.archive({where, page, perPage: 200}, {paginate: false, cache: false, skip: this.skipRelations})
     ).then((delisted) => {
-      this.ecoesDelist = delisted.toArray();
+      if (seq === this.delistSeq) {
+        // De la más reciente a la más antigua
+        this.ecoesDelist = delisted.sort((a, b) => Number(b.id) - Number(a.id));
+      }
     });
   }
   restoreEcoe(id: string) {
