@@ -41,6 +41,7 @@ export class EcoeResultsComponent implements OnInit, OnDestroy {
   progress: number;
   private reportsTimer: any = null;
   private csvTimer: any = null;
+  private reportsToken = 0;
   private destroyed = false;
   private reportFailureShown = false;
   private csvFailureShown = false;
@@ -131,6 +132,7 @@ export class EcoeResultsComponent implements OnInit, OnDestroy {
 
   checkGenerated() {
     this.stopReportsTimer();
+    const token = ++this.reportsToken;
 
     const update = (job: Job): boolean => {
       // Se usa el job recién pedido, no el que se cargó con la ECOE
@@ -154,12 +156,16 @@ export class EcoeResultsComponent implements OnInit, OnDestroy {
 
     Job.fetch<Job>(this.job_id_reports, { cache: false })
       .then((job) => {
-        if (this.destroyed || update(job)) {
+        if (this.destroyed || token !== this.reportsToken || update(job)) {
           return;
         }
+        this.stopReportsTimer();
         this.reportsTimer = setInterval(() => {
           Job.fetch<Job>(this.job_id_reports, { cache: false })
             .then((current) => {
+              if (token !== this.reportsToken) {
+                return;
+              }
               if (this.destroyed || update(current)) {
                 this.stopReportsTimer();
               }

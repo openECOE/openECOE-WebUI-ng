@@ -171,8 +171,12 @@ export class EvaluatorsComponent implements OnInit {
     const evaluators = fileData.filter(item => item['email'] !== null);
 
     this.saveEvaluators(evaluators)
-      .catch(() => {
-        // Los errores por fila ya se muestran en el panel de errores
+      .catch((err) => {
+        // Los errores por fila (logPromisesERROR) ya se muestran en el panel de errores
+        if (err !== this.logPromisesERROR) {
+          console.error('Error al importar los evaluadores:', err);
+          this.message.error(this.translate.instant('ERROR_REQUEST_CONTENT'));
+        }
       })
       .finally(() => this.loadEvaluators());
   }
@@ -185,6 +189,7 @@ export class EvaluatorsComponent implements OnInit {
   async saveEvaluators(items: any[]): Promise<any> {
     this.logPromisesERROR = [];
     this.logPromisesOK = [];
+    this.usersWithReadBefore = new Set<any>();
 
     const rows = await this.validateEvaluatorRows(items);
     if (this.logPromisesERROR.length > 0) {
@@ -213,6 +218,7 @@ export class EvaluatorsComponent implements OnInit {
     const rows: {item: any, user: User, station: Station}[] = [];
     const users = new Map<string, User>();
     const seen = new Set<string>();
+    const readChecked = new Set<any>();
 
     const noItem = {
       statusText: 'no Item',
@@ -260,6 +266,15 @@ export class EvaluatorsComponent implements OnInit {
         continue;
       }
 
+      if (!this.usersWithReadBefore.has(user.id) && !readChecked.has(user.id)) {
+        readChecked.add(user.id);
+        const read = await ApiPermissions.first<ApiPermissions>({
+          where: {idObject: this.ecoe.id, object: 'ecoes', name: 'read', user}});
+        if (read) {
+          this.usersWithReadBefore.add(user.id);
+        }
+      }
+
       seen.add(key);
       rows.push({item, user, station});
     }
@@ -268,12 +283,15 @@ export class EvaluatorsComponent implements OnInit {
   }
 
   /** Deshace en serie los permisos creados por la importación. */
+  /** Usuarios que ya tenían el permiso `read` de la ECOE antes de la importación. */
+  private usersWithReadBefore = new Set<any>();
+
   private async rollbackImport(): Promise<void> {
     const created = this.logPromisesOK as ApiPermissions[];
     this.logPromisesOK = [];
     for (const permission of created) {
       try {
-        await this.deletePermissions(permission);
+        await this.deletePermissions(permission, !this.usersWithReadBefore.has((permission.user as User).id));
       } catch (error) {
         if (!this.isNotFound(error)) {
           console.error('Error al deshacer la importación:', error);
@@ -333,13 +351,17 @@ export class EvaluatorsComponent implements OnInit {
    * Borra el permiso de la estación (tolerando un 404) y, solo si al usuario
    * ya no le queda ninguna estación en la ECOE, su permiso `read` de la ECOE.
    */
-  async deletePermissions(permission: ApiPermissions) {
+  async deletePermissions(permission: ApiPermissions, deleteRead: boolean = true) {
     try {
       await permission.destroy();
     } catch (error) {
       if (!this.isNotFound(error)) {
         throw error;
       }
+    }
+
+    if (!deleteRead) {
+      return;
     }
 
     const user = permission.user as User;

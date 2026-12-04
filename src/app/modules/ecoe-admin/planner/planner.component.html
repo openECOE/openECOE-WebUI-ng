@@ -198,11 +198,11 @@
       <nz-form-label [nzRequired]="true">{{"DATE" | translate}}</nz-form-label>
       <nz-form-control>
         <nz-input-group nzCompact>
-          <nz-date-picker data-testid="turno-fecha" [formControlName]="'datePicker'"
+          <nz-date-picker data-testid="turno-fecha" nzDropdownClassName="turno-fecha-dropdown" [formControlName]="'datePicker'"
                           nzFormat="dd-MM-yyyy"
                           [nzPlaceHolder]="'SELECT_DATE' | translate">
           </nz-date-picker>
-          <nz-time-picker data-testid="turno-hora" formControlName="timePicker"
+          <nz-time-picker data-testid="turno-hora" nzPopupClassName="turno-hora-dropdown" formControlName="timePicker"
                           [nzPlaceHolder]="'SELECT_HOUR' | translate"
                           nzFormat="HH:mm">
           </nz-time-picker>

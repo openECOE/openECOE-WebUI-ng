@@ -214,7 +214,8 @@ nz-content {
   overflow: auto;
 }
 
-/* Los desplegables (select, picker, popconfirm) abiertos desde un modal quedan por encima de él */
-.cdk-overlay-connected-position-bounding-box {
+/* Calendario y hora del modal «Añadir turno»: por encima del modal */
+.cdk-overlay-connected-position-bounding-box:has(.turno-fecha-dropdown),
+.cdk-overlay-connected-position-bounding-box:has(.turno-hora-dropdown) {
   z-index: 1010;
 }
