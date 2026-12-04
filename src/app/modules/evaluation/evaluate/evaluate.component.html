@@ -32,6 +32,7 @@
             <ng-template #QBlockBodyItemRef let-item let-index="index">
               <nz-list-item [ngClass]="{'shadow': index % 2 === 0}">
                 <app-question
+                  [attr.data-testid]="'pregunta-' + item.order"
                   [question]="item"
                   [student]="currentStudent.student"
                   [station]="station"
@@ -84,14 +85,14 @@
             <div nz-col nzSpan="12">
               <div nz-row *ngIf="students?.length > 0">
                 <div nz-col nzSpan="8">
-                  <button nzDanger (click)="previousStudent()" width-100 nzBlock nzSize="large" nz-button><i
+                  <button data-testid="alumno-anterior" nzDanger (click)="previousStudent()" width-100 nzBlock nzSize="large" nz-button><i
                     nz-icon nzType="left" nzTheme="outline"></i></button>
                 </div>
                 <div nz-col nzSpan="8">
                   <h3 text-center>{{currentStudent?.student.plannerOrder}}</h3>
                 </div>
                 <div nz-col nzSpan="8">
-                  <button nzType="primary" (click)="nextStudent()" width-100 nzBlock nzSize="large" nz-button>
+                  <button data-testid="alumno-siguiente" nzType="primary" (click)="nextStudent()" width-100 nzBlock nzSize="large" nz-button>
                     <i nz-icon nzType="right" nzTheme="outline"></i>
                   </button>
                 </div>

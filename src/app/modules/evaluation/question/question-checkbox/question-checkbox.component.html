@@ -9,6 +9,7 @@
     <!-- Opciones de la pregunta tipo checkbox -->
     <ng-container *ngFor="let cb of _checkBoxes; let indexOption = index">
       <nz-switch nz-row
+                [attr.data-testid]="'opcion-' + cb.option.id_option"
                 [ngClass]="cb.class"
                 [nzCheckedChildren]="label"
                 [nzUnCheckedChildren]="label"
