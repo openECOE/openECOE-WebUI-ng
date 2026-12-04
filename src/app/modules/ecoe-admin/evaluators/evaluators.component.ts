@@ -167,20 +167,52 @@ export class EvaluatorsComponent implements OnInit {
   }
 
   importEvaluators(parserResult: any): void {
-    const fileData: any[] = parserResult as Array<any>
-    const evaluators = fileData.filter(item => item["email"] !== null);
+    const fileData: any[] = parserResult as Array<any>;
+    const evaluators = fileData.filter(item => item['email'] !== null);
 
     this.saveEvaluators(evaluators)
-      .then(() => this.loadEvaluators())
-      .catch((err) => {
-        this.logPromisesOK.forEach((perm: ApiPermissions) => this.deletePermissions(perm));
-      });
+      .catch(() => {
+        // Los errores por fila ya se muestran en el panel de errores
+      })
+      .finally(() => this.loadEvaluators());
   }
 
+  /**
+   * Importación todo o nada: primero valida todas las filas sin escribir nada
+   * y, solo si todas son válidas, crea los permisos en orden. Si la API falla
+   * a mitad, deshace en serie lo creado.
+   */
   async saveEvaluators(items: any[]): Promise<any> {
-    const savePromises = [];
     this.logPromisesERROR = [];
     this.logPromisesOK = [];
+
+    const rows = await this.validateEvaluatorRows(items);
+    if (this.logPromisesERROR.length > 0) {
+      return Promise.reject(this.logPromisesERROR);
+    }
+
+    for (const row of rows) {
+      try {
+        const permission = await this.apiService.addPermision(row.user, 'evaluate', row.station.id, 'stations');
+        this.logPromisesOK.push(permission);
+      } catch (reason) {
+        const detail = reason instanceof HttpErrorResponse
+          ? new Error(this.translate.instant('PERMISSION_ALREADY_EXISTS', {username: row.item.email, station: row.item.station}))
+          : reason;
+        this.logPromisesERROR.push({value: row.item, reason: detail});
+        await this.rollbackImport();
+        return Promise.reject(this.logPromisesERROR);
+      }
+    }
+
+    return items;
+  }
+
+  /** Valida las filas sin escribir: usuario existe, estación existe en la ECOE y no está repetida. */
+  private async validateEvaluatorRows(items: any[]): Promise<{item: any, user: User, station: Station}[]> {
+    const rows: {item: any, user: User, station: Station}[] = [];
+    const users = new Map<string, User>();
+    const seen = new Set<string>();
 
     const noItem = {
       statusText: 'no Item',
@@ -188,37 +220,70 @@ export class EvaluatorsComponent implements OnInit {
     };
 
     for (const item of items) {
-      if(item.email && item.station) {
-        let promise;
-        try {
-          promise = await this.addPermission(item.email.toString(), item.station.toString());
-          this.logPromisesOK.push(promise);
-
-        } catch (reason) {
-          if(reason instanceof HttpErrorResponse)  {
-            reason = new Error(this.translate.instant('PERMISSION_ALREADY_EXISTS', {username: item.email, station: item.station}))
-          }
-          this.logPromisesERROR.push({
-            value: item,
-            reason
-          });
-
-          savePromises.push(promise);
-        }
+      if (!(item.email && item.station)) {
+        this.logPromisesERROR.push({value: JSON.stringify(item), reason: noItem});
+        continue;
       }
-      else {
+
+      const email = item.email.toString();
+      const stationName = item.station.toString();
+
+      if (!users.has(email)) {
+        users.set(email, await User.first<User>({where: {email}}));
+      }
+      const user = users.get(email);
+      if (!user) {
         this.logPromisesERROR.push({
-          value: JSON.stringify(item),
-          reason: noItem
+          value: item,
+          reason: new Error(this.translate.instant('USER_NOT_FOUND', {username: email}))
         });
+        continue;
       }
+
+      const station = this.listStations.find(st => st.name === stationName)
+        || await Station.first<Station>({where: {ecoe: this.ecoe, name: stationName}});
+      if (!station) {
+        this.logPromisesERROR.push({
+          value: item,
+          reason: new Error(this.translate.instant('IMPORTED_STATION_NOT_FOUND', {stationName}))
+        });
+        continue;
+      }
+
+      const key = `${user.id}|${station.id}`;
+      const exists = seen.has(key) || !!(await this.apiService.getPermissionForStation(user, station));
+      if (exists) {
+        this.logPromisesERROR.push({
+          value: item,
+          reason: new Error(this.translate.instant('PERMISSION_ALREADY_EXISTS', {username: email, station: stationName}))
+        });
+        continue;
+      }
+
+      seen.add(key);
+      rows.push({item, user, station});
     }
 
-    return Promise.all(savePromises)
-      .then(() =>
-        new Promise((resolve, reject) =>
-          this.logPromisesERROR.length > 0 ? reject(this.logPromisesERROR) : resolve(items)))
-      .catch(err => new Promise((resolve,reject) => reject(err)));
+    return rows;
+  }
+
+  /** Deshace en serie los permisos creados por la importación. */
+  private async rollbackImport(): Promise<void> {
+    const created = this.logPromisesOK as ApiPermissions[];
+    this.logPromisesOK = [];
+    for (const permission of created) {
+      try {
+        await this.deletePermissions(permission);
+      } catch (error) {
+        if (!this.isNotFound(error)) {
+          console.error('Error al deshacer la importación:', error);
+        }
+      }
+    }
+  }
+
+  private isNotFound(error: any): boolean {
+    return !!error && (error.status === 404 || (error.response && error.response.status === 404));
   }
 
   async delEvaluator(evaluator: Evaluator, batch: boolean = false) {
@@ -264,17 +329,42 @@ export class EvaluatorsComponent implements OnInit {
       return this.apiService.addPermision(user, 'evaluate', station.id, 'stations');
   }
 
+  /**
+   * Borra el permiso de la estación (tolerando un 404) y, solo si al usuario
+   * ya no le queda ninguna estación en la ECOE, su permiso `read` de la ECOE.
+   */
   async deletePermissions(permission: ApiPermissions) {
-    let readPermission = await ApiPermissions.first<ApiPermissions>({
+    try {
+      await permission.destroy();
+    } catch (error) {
+      if (!this.isNotFound(error)) {
+        throw error;
+      }
+    }
+
+    const user = permission.user as User;
+    const remaining = await this.apiService.getStationsByEvaluator(user, this.ecoe);
+    if (remaining.length > 0) {
+      return;
+    }
+
+    const readPermission = await ApiPermissions.first<ApiPermissions>({
       where: {
         idObject: this.ecoe.id,
         object: 'ecoes',
-        name: "read",
-        user: permission.user,
+        name: 'read',
+        user,
       }});
 
-    if(readPermission) { readPermission.destroy()}
-    return permission.destroy();
+    if (readPermission) {
+      try {
+        await readPermission.destroy();
+      } catch (error) {
+        if (!this.isNotFound(error)) {
+          throw error;
+        }
+      }
+    }
   }
 
   submitFormEvaluator(form: FormGroup) {
