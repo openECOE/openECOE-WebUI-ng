@@ -213,3 +213,8 @@ nz-header {
 nz-content {
   overflow: auto;
 }
+
+/* Los desplegables (select, picker, popconfirm) abiertos desde un modal quedan por encima de él */
+.cdk-overlay-connected-position-bounding-box {
+  z-index: 1010;
+}
