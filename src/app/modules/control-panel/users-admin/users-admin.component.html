@@ -106,11 +106,12 @@
             [(ngModel)]="editCache[idx].data.roleNames"
           >
             <nz-option *ngFor="let role of listRoles"
+                       nzCustomContent
                        [nzLabel]="role.name | translate"
                        [nzValue]="role.name"
                        [nzDisabled]="isDissabled(idx, role.name)"
             >
-
+              <span [attr.data-testid]="'rol-opcion-' + (role.name | lowercase)">{{ role.name | translate }}</span>
             </nz-option>
           </nz-select>
           <ng-template #tagPlaceHolder let-selectedList> and {{ selectedList.length }} more selected </ng-template>
@@ -222,9 +223,11 @@
           formControlName="roles"
           >
             <nz-option *ngFor="let role of listRoles"
+                      nzCustomContent
                       [nzLabel]="role.name | translate"
                       [nzValue]="role.name"
             >
+              <span [attr.data-testid]="'rol-opcion-' + (role.name | lowercase)">{{ role.name | translate }}</span>
           </nz-option>
         </nz-select>
 

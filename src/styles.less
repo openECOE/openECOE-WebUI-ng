@@ -213,3 +213,9 @@ nz-header {
 nz-content {
   overflow: auto;
 }
+
+/* Calendario y hora del modal «Añadir turno»: por encima del modal */
+.cdk-overlay-connected-position-bounding-box:has(.turno-fecha-dropdown),
+.cdk-overlay-connected-position-bounding-box:has(.turno-hora-dropdown) {
+  z-index: 1010;
+}

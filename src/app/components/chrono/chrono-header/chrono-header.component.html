@@ -3,11 +3,11 @@
     <a (click)="goEvaluation(round.id, idEcoe)">
       <h2 *ngIf="!showDetails" uppercase>{{round.description}} <i nz-icon nzType="link" nzTheme="outline" ></i></h2>
     </a>    
-    <nz-tag class="my-tag " >
+    <nz-tag class="my-tag " data-testid="crono-cuenta-atras">
       {{(minutes | number:'2.') + ':' + (seconds | number:'2.')}}
       <ng-container *ngIf="stageName">{{stageName}}</ng-container>
     </nz-tag>
-    <h4 *ngIf="rerunsDescription">({{'RERUN'| translate}} {{rerunsDescription}})</h4>
+    <h4 *ngIf="rerunsDescription" data-testid="crono-vuelta">({{'RERUN'| translate}} {{rerunsDescription}})</h4>
   </div>
 
   <div nz-col nzSpan="13" nzXs="0" nzSm="13">

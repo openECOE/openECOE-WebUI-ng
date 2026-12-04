@@ -3,6 +3,7 @@ import { Routes, RouterModule } from "@angular/router";
 import { HomeComponent } from "./modules/ecoe/home/home.component";
 import { LoginComponent } from "@components/login/login.component";
 import { AuthenticationGuard } from "./guards/authentication/authentication.guard";
+import { EcoeManageGuard } from "./guards/ecoe-manage.guard";
 import { EcoeResultsComponent } from "./modules/ecoe-results/ecoe-results.component";
 import { GenerateReportsComponent } from "./modules/ecoe-results/generate-reports/generate-reports.component";
 import { GradesComponent } from "./modules/ecoe-results/grades/grades.component";
@@ -22,7 +23,7 @@ const routes: Routes = [
       import("./modules/ecoe-admin/ecoe-admin.module").then(
         (m) => m.EcoeAdminModule
       ),
-    canActivate: [AuthenticationGuard],
+    canActivate: [AuthenticationGuard, EcoeManageGuard],
   },
   {
     path: "ecoe/:ecoeId/eval",
@@ -38,27 +39,27 @@ const routes: Routes = [
       import("./modules/chrono-admin/chrono-admin.module").then(
         (m) => m.ChronoAdminModule
       ),
-    canActivate: [AuthenticationGuard],
+    canActivate: [AuthenticationGuard, EcoeManageGuard],
   },
   {
     path: "ecoe/:ecoeId/results",
     component: EcoeResultsComponent,
-    canActivate: [AuthenticationGuard],
+    canActivate: [AuthenticationGuard, EcoeManageGuard],
   },
   {
     path: "ecoe/:ecoeId/results/generate-reports",
     component: GenerateReportsComponent,
-    canActivate: [AuthenticationGuard],
+    canActivate: [AuthenticationGuard, EcoeManageGuard],
   },
   {
     path: "ecoe/:ecoeId/results/grades",
     component: GradesComponent,
-    canActivate: [AuthenticationGuard],
+    canActivate: [AuthenticationGuard, EcoeManageGuard],
   },
   {
     path: "ecoe/:ecoeId/results/evaluation-items",
     component: EvaluationItemsComponent,
-    canActivate: [AuthenticationGuard],
+    canActivate: [AuthenticationGuard, EcoeManageGuard],
   },
   {
     path: "outside",

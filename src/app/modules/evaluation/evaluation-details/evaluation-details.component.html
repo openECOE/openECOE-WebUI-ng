@@ -21,7 +21,7 @@
               <nz-list-item [nzContent]="nzContent" (click)="onEcoeDateSelected(item)">
                 <ng-template #nzContent>
                   <nz-card class="completed" success-color no-padding pointer nzHoverable>
-                    <h3 text-center class="color-white bold">
+                    <h3 text-center class="color-white bold" data-testid="eval-fecha">
                       {{item | textdate}}
                     </h3>
                   </nz-card>
@@ -40,7 +40,7 @@
               <nz-list-item [nzContent]="nzContent" (click)="onRoundSelected(item)">
                 <ng-template #nzContent>
                   <nz-card class="completed" success-color no-padding pointer nzHoverable>
-                    <h3 text-center class="color-white bold">
+                    <h3 text-center class="color-white bold" data-testid="eval-ronda">
                       {{item.description}}
                     </h3>
                   </nz-card>
@@ -81,7 +81,7 @@
                            [ngClass]="(item['timeStart'] < momentRef()) ? 'completed' : 'not-completed'"
 
                            [routerLink]="[ '/ecoe', ecoeId, 'eval', 'station', selectedStation.id, 'shift', item.id, 'round', this.selectedRound.id, 'date', this.selectedEcoeDay]">
-                    <h3 text-center class="color-white bold">
+                    <h3 text-center class="color-white bold" data-testid="eval-turno">
                       {{item['shiftCode'] + ' - ' +  (item['timeStart'] | date:'H:mm')}}
                     </h3>
 

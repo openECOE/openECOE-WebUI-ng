@@ -1,6 +1,7 @@
 <div nz-row>
   <div nz-col nzSpan="16">
     <nz-select
+      data-testid="selector-estudiantes"
       #select
       style="width: 100%;"
       nzMode="multiple"
@@ -40,7 +41,7 @@
     [nzDescription]="groupName+item.plannerOrder">
   </nz-list-item-meta>
     <ul nz-list-item-actions>
-      <nz-list-item-action><button nz-button nzType="danger" (click)="rmStudent(item)">{{'DELETE' | translate}}</button></nz-list-item-action>
+      <nz-list-item-action><button nz-button nzType="danger" [attr.data-testid]="'selector-quitar-' + item.dni" (click)="rmStudent(item)">{{'DELETE' | translate}}</button></nz-list-item-action>
     </ul>
     
   </nz-list-item>

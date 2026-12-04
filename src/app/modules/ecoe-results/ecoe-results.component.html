@@ -16,6 +16,7 @@
           [disabled]="!areGeneratedReport"
           nz-button
           nzType="primary"
+          data-testid="resultados-descargar-informes"
           (click)="downloadGenerated()"
         >
           <i nz-icon nzType="download" nzTheme="outline"></i>
@@ -31,6 +32,7 @@
         ><button
           nz-button
           nzType="primary"
+          data-testid="resultados-generar-informes"
           [routerLink]="['generate-reports']"
         >
           <i nz-icon nzType="plus-circle" nzTheme="outline"></i>
@@ -56,6 +58,7 @@
           [disabled]="!(rounds.show || shifts.show)"
           nz-button
           nzType="primary"
+          data-testid="resultados-comprobar-notas"
           [routerLink]="['grades']"
         >
           <i nz-icon nzType="edit" nzTheme="outline"></i>
@@ -83,6 +86,7 @@
           [disabled]="!(rounds.show || shifts.show)"
           nz-button
           nzType="primary"
+          data-testid="resultados-comprobar-items"
           [routerLink]="['evaluation-items']"
         >
           <i nz-icon nzType="edit" nzTheme="outline"></i>
@@ -104,6 +108,7 @@
           [disabled]="!btn_dwl_csv"
           nz-button
           nzType="primary"
+          data-testid="resultados-descargar-datos"
           (click)="downloadCSV()"
         >
           <i nz-icon nzType="download" nzTheme="outline"></i>
@@ -123,6 +128,7 @@
           [disabled]="!btn_csv"
           nz-button
           nzType="primary"
+          data-testid="resultados-generar-datos"
           (click)="generateEcoeData()"
         >
           <i nz-icon nzType="plus-circle" nzTheme="outline"></i>

@@ -20,6 +20,12 @@ export class ApiService {
 
   constructor(private http: HttpClient) {}
 
+  /** Permisos del usuario actual sobre una ECOE (`GET /ecoes/<id>/permissions`). */
+  getEcoePermissions(ecoeId: number | string): Observable<{ manage?: boolean }> {
+    const url = `${environment.API_ROUTE}/${this.apiUrl}/ecoes/${ecoeId}/permissions`;
+    return this.http.get<{ manage?: boolean }>(url);
+  }
+
   removeAnswer(studentId: number, option: Option) {
     const url = `${environment.API_ROUTE}/${this.apiUrl}/students/${studentId}/answers/${option.id}`;
     const options = {

@@ -34,13 +34,13 @@
           <nz-col [nzSpan]="2">
             <nz-row>
               <nz-col>
-                <button nz-button nzType="default" nzSize="small" style="width: 40px" [disabled]="isFirst" (click)="interchangeOrder(schedule, schedules[i-1])"><i nz-icon nzType="caret-up"></i>
+                <button nz-button data-testid="fase-subir" nzType="default" nzSize="small" style="width: 40px" [disabled]="isFirst" (click)="interchangeOrder(schedule, schedules[i-1])"><i nz-icon nzType="caret-up"></i>
                 </button>
               </nz-col>
             </nz-row>
             <nz-row>
               <nz-col>
-                <button nz-button nzType="default" nzSize="small" style="width: 40px" [disabled]="isLast" (click)="interchangeOrder(schedule, schedules[i+1])"><i nz-icon nzType="caret-down"></i>
+                <button nz-button data-testid="fase-bajar" nzType="default" nzSize="small" style="width: 40px" [disabled]="isLast" (click)="interchangeOrder(schedule, schedules[i+1])"><i nz-icon nzType="caret-down"></i>
                 </button>
               </nz-col>
             </nz-row>
@@ -66,7 +66,7 @@
 
           </nz-col>
           <nz-col [nzSpan]="8">
-            <nz-statistic [nzValue]="schedule.stage.duration | secondsToMinutes"
+            <nz-statistic data-testid="fase-duracion" [nzValue]="schedule.stage.duration | secondsToMinutes"
                           [nzPrefix]="prefixStageDuration" [nzSuffix]="'MINUTES' | translate"
                           [nzTitle]="'DURATION' | translate"
                           (click)="startEditStage(schedule)"

@@ -324,7 +324,7 @@ export class AppStudentSelectorComponent implements OnInit {
   }
 
   get plannerStudentsOrdered() {
-    return this.planner.students.sort((a, b) => a.plannerOrder > b.plannerOrder ? 1 : -1);
+    return this.planner.students.sort((a, b) => Number(a.plannerOrder) - Number(b.plannerOrder));
   }
 
   reorderPlannerStudents(students: Array<Student>) {

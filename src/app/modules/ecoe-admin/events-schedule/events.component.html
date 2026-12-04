@@ -83,13 +83,15 @@
             </ng-template>
           </ng-container>
           <ng-template #soundInputTpl>
-            <nz-select style="width: 100%;" nzAllowClear
+            <nz-select data-testid="evento-sonido" style="width: 100%;" nzAllowClear
                        [nzPlaceHolder]="'SOUND_PLACEHOLDER' | translate"
                        [(ngModel)]="editCache[data.id].data.sound"
             >
               <nz-option *ngFor="let item of defaultSounds"
+                         nzCustomContent
                          [nzValue]="item.file"
                          [nzLabel]="item.description | translate">
+                <span data-testid="evento-sonido-opcion">{{ item.description | translate }}</span>
               </nz-option>
             </nz-select>
           </ng-template>
@@ -99,7 +101,7 @@
             {{ data.text }}
           </ng-container>
           <ng-template #textInputTpl>
-            <input type="text" nz-input [(ngModel)]="editCache[data.id].data.text"/>
+            <input type="text" nz-input data-testid="evento-texto" [(ngModel)]="editCache[data.id].data.text"/>
           </ng-template>
         </td>
         <td nzAlign="center">
@@ -160,12 +162,14 @@
     <nz-form-item>
       <nz-form-label [nzSpan]="7">{{"SOUND" | translate}}</nz-form-label>
       <nz-form-control [nzSpan]="12">
-        <nz-select formControlName="eventSound"
+        <nz-select data-testid="evento-sonido" formControlName="eventSound"
                    style="width: 200px;" nzAllowClear
                    [nzPlaceHolder]="'SOUND_PLACEHOLDER' | translate">
           <nz-option *ngFor="let item of defaultSounds"
+                     nzCustomContent
                      [nzValue]="item.file"
                      [nzLabel]="item.description | translate">
+            <span data-testid="evento-sonido-opcion">{{ item.description | translate }}</span>
           </nz-option>
         </nz-select>
       </nz-form-control>
