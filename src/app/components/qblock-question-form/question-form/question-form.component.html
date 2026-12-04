@@ -39,7 +39,8 @@
                       [nzShowSearch]="true"
                       formControlName="area"
                       (nzScrollToBottom)="loadMoreAreas().finally()">
-                      <nz-option *ngFor="let area of areas" [nzLabel]="area.name" [nzValue]="area">
+                      <nz-option *ngFor="let area of areas" nzCustomContent [nzLabel]="area.name" [nzValue]="area">
+                        <span data-testid="pregunta-area-opcion">{{ area.name }}</span>
                       </nz-option>
                     </nz-select>
                   </nz-form-control>
@@ -56,8 +57,10 @@
                       <ng-container *ngFor="let option of questionTypeOptions; let i = index;">
                         <option [ngValue]="null">{{'QUESTION_TYPE' | translate}}</option>
                         <nz-option
+                          nzCustomContent
                           [nzLabel]="option.label | translate"
                           [nzValue]="option.type">
+                          <span data-testid="pregunta-tipo-opcion">{{ option.label | translate }}</span>
                         </nz-option>
                       </ng-container>
                     </nz-select>
