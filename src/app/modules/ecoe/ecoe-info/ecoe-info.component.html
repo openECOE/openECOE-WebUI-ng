@@ -242,7 +242,7 @@
         [nzTitle]="'EDIT_ECOE' | translate"
         (nzOnClose)="showECOENameDrawer(false)"
       >
-        <form nz-form [formGroup]="ecoe_name_form">
+        <form nz-form data-testid="ecoe-cajon-renombrar" [formGroup]="ecoe_name_form">
           <nz-form-item>
             <nz-form-label
               style="text-align: left"
