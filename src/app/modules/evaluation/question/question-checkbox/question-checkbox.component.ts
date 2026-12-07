@@ -74,7 +74,7 @@ export class QuestionCheckboxComponent extends QuestionBaseComponent implements 
       answer.points = _sumPoints;
       (answer.schema as AnswerCheckBox).selected = _cbFiltered.map(optionChecked => ({id_option: optionChecked.option.id_option}));     
 
-      this.answer = await this.saveAnswer(answer).finally();
+      await this.saveAnswer(answer).catch(reason => console.error(reason));
     }
   }
 

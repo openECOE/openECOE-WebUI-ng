@@ -44,19 +44,17 @@ export class QuestionRangeComponent extends QuestionBaseComponent implements OnI
       this.selected = value;
       (answer.schema as AnswerRange).selected = value;
       answer.points = (this.question.max_points / this.question.range) * value;
-      this.saveAnswer(answer);
+      this.saveAnswer(answer).catch(reason => console.error(reason));
     }
   }
 
   async findAnswer(questiondesc: Question, answersList: Array<Answer>): Promise<Answer> {
-    this.loading = true;
     let _answer = null;
     if (answersList) {
       // console.log(question.id, 'findAnswer for Question:', question, 'in', answersList);
       _answer = findOwnAnswer(answersList, questiondesc, this.student, this.station);
       _answer = _answer || await this.createAnswer(questiondesc)
     }
-    this.loading = false;
     return _answer;
   }
 

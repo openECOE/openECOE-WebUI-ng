@@ -85,7 +85,6 @@ export class QuestionRadioComponent extends QuestionBaseComponent implements OnI
       }
       
       this.saveAnswer(answer)
-        .then(newAnswer => this.answer = newAnswer)
         .catch(reason => console.error(reason));
     }
   }

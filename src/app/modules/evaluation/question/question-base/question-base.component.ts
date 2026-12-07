@@ -1,6 +1,6 @@
 import { Input, OnInit, Directive } from '@angular/core';
-import {Answer, QuestionBase, Station, Student} from '@app/models';
-import {sameEntity} from '../answer-owner';
+import {Answer, Question, QuestionBase, Station, Student} from '@app/models';
+import {isAnswerOf, sameEntity} from '../answer-owner';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import {TranslateService} from '@ngx-translate/core';
 
@@ -8,6 +8,7 @@ import {TranslateService} from '@ngx-translate/core';
 export class QuestionBaseComponent implements OnInit {
   protected _answer: Answer = null;
 
+  @Input() questiondesc?: Question;
   @Input() question: QuestionBase;
   @Input() station?: Station = null;
   @Input() student?: Student = null;
@@ -41,25 +42,41 @@ export class QuestionBaseComponent implements OnInit {
     }
   }
 
+  /** ¿La respuesta es de la pregunta, el estudiante y la estación que se ven ahora? */
+  protected isCurrent(answer: Answer): boolean {
+    return isAnswerOf(answer, this.questiondesc, this.student, this.station);
+  }
+
+  /**
+   * Guarda la respuesta. Nunca modifica la de otro estudiante o estación: en ese caso
+   * guarda una nueva para los actuales. Al terminar, solo se asigna `this.answer` si el
+   * resultado sigue siendo el de la pantalla; si el estudiante cambió mientras tanto, se ignora.
+   */
   saveAnswer(answer: Answer): Promise<Answer> {
     return new Promise<Answer>((resolve, reject) => {
+      let toSave = answer;
       if (this.student && this.station) {
-        // Nunca se modifica una respuesta de otro estudiante u otra estación.
         const foreign = (answer.student && !sameEntity(answer.student, this.student))
           || (answer.station && !sameEntity(answer.station, this.station));
         if (foreign) {
-          const err = new Error('La respuesta no es del estudiante o la estación en pantalla');
-          console.error(err);
-          reject(err);
-          return;
+          console.warn('[QuestionBase] respuesta de otro estudiante o estación: se guarda una nueva para los actuales');
+          toSave = new Answer({
+            station: this.station,
+            student: this.student,
+            question: this.questiondesc,
+            schema: answer.schema
+          });
+          toSave.points = answer.points;
         }
-        answer.student = this.student;
-        answer.station = this.station;
+        toSave.student = this.student;
+        toSave.station = this.station;
       }
-      answer.save()
+      toSave.save()
         .then(value => {
-          this.answer = value
-          resolve(value)
+          if (this.isCurrent(value)) {
+            this.answer = value;
+          }
+          resolve(value);
         })
         .catch(reason => {
           this.message.error(

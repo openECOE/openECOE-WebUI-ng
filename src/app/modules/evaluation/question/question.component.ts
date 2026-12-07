@@ -24,10 +24,13 @@ export class QuestionComponent implements OnInit {
     this._answers = answers;
     // Sin respuestas cargadas no hay nada que responder: se anula la respuesta vigente en el acto.
     this._questionAnswer = null;
+    this.loading = true;
     const seq = ++this._findSeq;
     this.findAnswer(this.question, this._answers).then(value => {
+      // Si mientras tanto cambió el estudiante (nuevo `answers`), no se toca nada.
       if (seq === this._findSeq) {
         this._questionAnswer = value;
+        this.loading = value === null;
       }
     });
   }
@@ -54,13 +57,11 @@ export class QuestionComponent implements OnInit {
   }
 
   async findAnswer(question: Question, answersList: Array<Answer>): Promise<Answer> {
-    this.loading = true;
     let _answer = null;
     if (answersList) {
       // Solo se reutiliza una respuesta del estudiante y la estación actuales.
       _answer = findOwnAnswer(answersList, question, this.student, this.station);
       _answer = _answer || await this.createAnswer(question);
-      this.loading = false;
     }
     return _answer;
   }
