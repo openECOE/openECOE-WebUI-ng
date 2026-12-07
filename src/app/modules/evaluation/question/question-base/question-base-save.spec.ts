@@ -1,4 +1,6 @@
+import {fakeAsync, tick} from '@angular/core/testing';
 import {Answer} from '@app/models';
+import {SAVE_TIMEOUT_MS} from '../pending-saves';
 import {QuestionBaseComponent} from './question-base.component';
 
 // Pruebas aisladas (sin TestBed).
@@ -104,4 +106,39 @@ describe('QuestionBaseComponent.saveAnswer', () => {
     await component.saveAnswer(existing);
     expect(existing.student).toBe(original);
   });
+
+  it('Ana guarda y luego Beto guarda una respuesta nueva: _lastSaved no cruza estudiantes', async () => {
+    const anaAnswer = answerOf(ana);
+    anaAnswer.save = () => { anaAnswer.id = 1; return Promise.resolve(anaAnswer); };
+    await component.saveAnswer(anaAnswer);
+
+    component.student = beto;
+    const betoAnswer = answerOf(beto);
+    betoAnswer.points = 4;
+    betoAnswer.save = jasmine.createSpy('save').and.callFake(() => { betoAnswer.id = 2; return Promise.resolve(betoAnswer); });
+    await component.saveAnswer(betoAnswer);
+
+    expect(betoAnswer.save).toHaveBeenCalledTimes(1);
+    expect(anaAnswer.points).toBe(0);
+    expect(anaAnswer.student).toBe(ana);
+    expect(component.answer).toBe(betoAnswer);
+  });
+
+  it('un guardado colgado avisa al vencer el tope y no bloquea el siguiente', fakeAsync(() => {
+    const hung = answerOf(ana);
+    hung.save = () => new Promise(() => {});
+    const next = answerOf(ana, 5);
+    next.save = jasmine.createSpy('save').and.callFake(() => Promise.resolve(next));
+    spyOn(console, 'warn');
+    spyOn(console, 'error');
+
+    let hungError: any;
+    component.saveAnswer(hung).catch(e => hungError = e);
+    component.saveAnswer(next);
+    tick(SAVE_TIMEOUT_MS + 1);
+
+    expect(hungError).toBeDefined();
+    expect(message.error).toHaveBeenCalledTimes(1);
+    expect(next.save).toHaveBeenCalledTimes(1);
+  }));
 });

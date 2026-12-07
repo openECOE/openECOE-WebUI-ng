@@ -1,5 +1,6 @@
+import {fakeAsync, tick} from '@angular/core/testing';
 import {EvaluateComponent} from './evaluate.component';
-import {trackSave} from '../question/pending-saves';
+import {clearPendingSaves, SAVE_TIMEOUT_MS, trackSave} from '../question/pending-saves';
 
 // Prueba aislada (sin TestBed): se instancia el componente con dependencias nulas.
 describe('EvaluateComponent.setCurrentStudent', () => {
@@ -15,6 +16,7 @@ describe('EvaluateComponent.setCurrentStudent', () => {
   }
 
   beforeEach(() => {
+    clearPendingSaves();
     component = new EvaluateComponent(null, null, null, null, null, null,
       {error: jasmine.createSpy('error')} as any, {instant: (k: string) => k} as any, null);
     component.students = [ana, beto, carla];
@@ -109,4 +111,21 @@ describe('EvaluateComponent.setCurrentStudent', () => {
     await done;
     expect(spy).toHaveBeenCalledTimes(1);
   });
+
+  it('un guardado colgado no bloquea la carga: tras el tope sigue y lo registra', fakeAsync(() => {
+    trackSave(new Promise<void>(() => {}));
+    const warn = spyOn(console, 'warn');
+    const spy = spyOn(component, 'getAnswers').and.returnValue(Promise.resolve([{id: 9} as any]));
+
+    component.setCurrentStudent(beto);
+    tick(SAVE_TIMEOUT_MS - 1);
+    expect(spy).not.toHaveBeenCalled();
+
+    tick(2);
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalled();
+    expect(component.currentStudent.answers).toEqual([{id: 9} as any]);
+  }));
+
+  afterAll(() => clearPendingSaves());
 });

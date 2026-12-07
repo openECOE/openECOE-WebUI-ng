@@ -1,7 +1,7 @@
 import { Input, OnInit, Directive } from '@angular/core';
 import {Answer, Question, QuestionBase, Station, Student} from '@app/models';
 import {isAnswerOf, sameEntity} from '../answer-owner';
-import {trackSave} from '../pending-saves';
+import {trackSave, withTimeout} from '../pending-saves';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import {TranslateService} from '@ngx-translate/core';
 
@@ -62,7 +62,17 @@ export class QuestionBaseComponent implements OnInit {
     // El contexto se fija al encolar: un guardado pendiente es del estudiante que se veía entonces.
     const ctx = {student: this.student, station: this.station};
     const run = () => this.doSave(answer, ctx);
-    const result = this._saveChain.then(run, run);
+    // Un guardado colgado no bloquea los siguientes: al vencer el tope se avisa y la cadena sigue.
+    // Si la petición termina más tarde, doSave solo asigna el resultado si sigue siendo el de la pantalla.
+    const result = withTimeout(this._saveChain.then(run, run)).catch(err => {
+      if (err && err.message === 'timeout') {
+        console.warn('[QuestionBase] guardado sin respuesta tras el tope de tiempo');
+        this.message.error(
+          this.translate.instant('ANSWER_SAVING_ERROR', {questionName: this.question.description}),
+          {nzDuration: 30});
+      }
+      throw err;
+    });
     this._saveChain = result.catch(() => undefined);
     return trackSave(result);
   }
