@@ -35,6 +35,7 @@ export class EvaluateComponent implements OnInit {
   loading: boolean;
   getQuestionsCompleted: boolean;
   isSpinning: boolean = true;
+  private answersSeq = 0;
   ecoeDay: string;
 
 
@@ -153,10 +154,23 @@ export class EvaluateComponent implements OnInit {
 
   async setCurrentStudent(currentStudent: Student) {
     if (currentStudent) {
+      // Cada llamada invalida las anteriores: solo la última puede asignar respuestas.
+      const seq = ++this.answersSeq;
       this.isSpinning = true;
+      // Las respuestas del estudiante anterior se descartan en el acto: hasta que
+      // lleguen las del actual no hay nada respondible.
+      this.currentStudent.answers = null;
       this.currentStudent.student = Object.create(currentStudent);
       this.currentStudent.index = (this.students.indexOf(currentStudent) >= 0 ? this.students.indexOf(currentStudent) : 0);
-      const _answerList = await this.getAnswers(this.currentStudent.student, this.station)
+      let _answerList: Array<Answer> = null;
+      try {
+        _answerList = await this.getAnswers(this.currentStudent.student, this.station);
+      } catch (err) {
+        console.warn('[EvaluateComponent] getAnswers()', err);
+      }
+      if (seq !== this.answersSeq) {
+        return;
+      }
       this.currentStudent.answers = _answerList;
       this.isSpinning = false;
     }

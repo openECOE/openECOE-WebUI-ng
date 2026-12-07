@@ -21,7 +21,7 @@
 
     <ng-container *ngIf="questionsByQblock && currentStudent.student.id">
       <ng-container *ngFor="let qblock of this.questionsByQblock; let i = index">
-        <nz-spin [nzSpinning]="isSpinning">
+        <nz-spin [nzSpinning]="isSpinning" [class.answers-loading]="isSpinning || !currentStudent.answers">
           <nz-list
             [nzDataSource]="qblock.questions"
             nzBordered

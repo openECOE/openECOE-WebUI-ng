@@ -2,6 +2,7 @@ import {Component, Input, OnInit} from '@angular/core';
 import {Answer, AnswerSchema, Question, QuestionBase, Station, Student} from '@app/models';
 import { TranslateService } from '@ngx-translate/core';
 import { NzMessageService } from 'ng-zorro-antd/message';
+import {findOwnAnswer} from './answer-owner';
 
 @Component({
   selector: 'app-question',
@@ -16,10 +17,19 @@ export class QuestionComponent implements OnInit {
   @Input() station?: Station = null;
   @Input() student?: Student = null;
 
+  private _findSeq = 0;
+
   @Input()
   set answers(answers: Array<Answer>) {
     this._answers = answers;
-    this.findAnswer(this.question, this._answers).then(value => this._questionAnswer = value);
+    // Sin respuestas cargadas no hay nada que responder: se anula la respuesta vigente en el acto.
+    this._questionAnswer = null;
+    const seq = ++this._findSeq;
+    this.findAnswer(this.question, this._answers).then(value => {
+      if (seq === this._findSeq) {
+        this._questionAnswer = value;
+      }
+    });
   }
 
   get answers(): Array<Answer> {
@@ -47,11 +57,11 @@ export class QuestionComponent implements OnInit {
     this.loading = true;
     let _answer = null;
     if (answersList) {
-      // console.log(question.id, 'findAnswer for Question:', question, 'in', answersList);
-      _answer = answersList.find(answer => answer.question.equals(this.question));
-      _answer = _answer || await this.createAnswer(question)
+      // Solo se reutiliza una respuesta del estudiante y la estación actuales.
+      _answer = findOwnAnswer(answersList, question, this.student, this.station);
+      _answer = _answer || await this.createAnswer(question);
+      this.loading = false;
     }
-    this.loading = false;
     return _answer;
   }
 
