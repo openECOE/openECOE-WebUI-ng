@@ -78,4 +78,30 @@ describe('QuestionBaseComponent.saveAnswer', () => {
     expect(warn).toHaveBeenCalled();
     expect(error).not.toHaveBeenCalled();
   });
+
+  it('dos guardados seguidos de una respuesta sin id dan un POST y un PATCH con el último valor', async () => {
+    const calls: any[] = [];
+    const first = answerOf(ana);
+    first.save = () => { calls.push({id: first.id, points: first.points}); first.id = 2473; return Promise.resolve(first); };
+    const second = answerOf(ana);
+    second.points = 5;
+    second.save = () => { throw new Error('no debería guardar un objeto sin id'); };
+
+    first.points = 1;
+    const p1 = component.saveAnswer(first);
+    const p2 = component.saveAnswer(second);
+    await Promise.all([p1, p2]);
+
+    expect(calls.length).toBe(2);
+    expect(calls[0].id).toBeUndefined();
+    expect(calls[1]).toEqual({id: 2473, points: 5});
+  });
+
+  it('no reasigna student/station en una respuesta existente', async () => {
+    const existing = answerOf(ana, 2473);
+    const original = existing.student;
+    existing.save = () => Promise.resolve(existing);
+    await component.saveAnswer(existing);
+    expect(existing.student).toBe(original);
+  });
 });

@@ -62,7 +62,7 @@ export class QuestionRangeComponent extends QuestionBaseComponent implements OnI
     const _answer = new Answer({
       station: this.station,
       student: this.student,
-      questiondesc: this.questiondesc,
+      question: questiondesc,
       schema: new AnswerSchema(questiondesc.schema.type)
     })
 

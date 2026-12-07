@@ -95,7 +95,7 @@ export class QuestionCheckboxComponent extends QuestionBaseComponent implements 
       const _answer = new Answer({
         station: this.station,
         student: this.student,
-        questiondesc: this.questiondesc,
+        question: questiondesc,
         schema: new AnswerSchema(questiondesc.schema.type)
       })
   

@@ -6,6 +6,9 @@ import {QuestionsService} from '@services/questions/questions.service';
 import {ApiService} from '@services/api/api.service';
 import {getPotionID} from '@openecoe/potion-client';
 import {AppComponent} from '@app/app.component';
+import {NzMessageService} from 'ng-zorro-antd/message';
+import {TranslateService} from '@ngx-translate/core';
+import {waitForPendingSaves} from '../question/pending-saves';
 import {AuthenticationService} from '@services/authentication/authentication.service';
 
 @Component({
@@ -36,6 +39,7 @@ export class EvaluateComponent implements OnInit {
   getQuestionsCompleted: boolean;
   isSpinning: boolean = true;
   private answersSeq = 0;
+  answersError = false;
   ecoeDay: string;
 
 
@@ -45,6 +49,8 @@ export class EvaluateComponent implements OnInit {
               private questionService: QuestionsService,
               public apiService: ApiService,
               private authService: AuthenticationService,
+              private message: NzMessageService,
+              private translate: TranslateService,
               @Inject(AppComponent) private parent: AppComponent) {
   }
 
@@ -114,26 +120,20 @@ export class EvaluateComponent implements OnInit {
       }
   }
 
-  queryAnswers(student: Student, station: Station, page: number = 1): Promise<Answer[]> {
-    return new Promise<Array<Answer>>(resolve => {
-      Answer.query({
-        where: {student: student, station: station},
-        perPage: 100,
-        page: page
-      }, {
-        paginate: true,
-        skip: ['ecoe']
-      })
-        .then(async (answers) => {
-          let _answerList = [...answers['items']];
-
-
-          if (answers['pages'] > page) {
-            _answerList = _answerList.concat(await this.queryAnswers(student, station, page + 1));
-          }
-          resolve(_answerList);
-        });
+  async queryAnswers(student: Student, station: Station, page: number = 1): Promise<Answer[]> {
+    const answers = await Answer.query({
+      where: {student: student, station: station},
+      perPage: 100,
+      page: page
+    }, {
+      paginate: true,
+      skip: ['ecoe']
     });
+    let _answerList = [...answers['items']];
+    if (answers['pages'] > page) {
+      _answerList = _answerList.concat(await this.queryAnswers(student, station, page + 1));
+    }
+    return _answerList;
   }
 
   getQuestions() {
@@ -162,10 +162,18 @@ export class EvaluateComponent implements OnInit {
       this.currentStudent.answers = null;
       this.currentStudent.student = Object.create(currentStudent);
       this.currentStudent.index = (this.students.indexOf(currentStudent) >= 0 ? this.students.indexOf(currentStudent) : 0);
+      this.answersError = false;
       let _answerList: Array<Answer> = null;
+      let failed = false;
       try {
+        // Los guardados en vuelo terminan antes de pedir las respuestas: así no se duplican.
+        await waitForPendingSaves();
+        if (seq !== this.answersSeq) {
+          return;
+        }
         _answerList = await this.getAnswers(this.currentStudent.student, this.station);
       } catch (err) {
+        failed = true;
         console.warn('[EvaluateComponent] getAnswers()', err);
       }
       if (seq !== this.answersSeq) {
@@ -173,7 +181,17 @@ export class EvaluateComponent implements OnInit {
       }
       this.currentStudent.answers = _answerList;
       this.isSpinning = false;
+      if (failed) {
+        this.answersError = true;
+        this.message.error(this.translate.instant('ERROR_LOADING_ANSWERS'), {nzDuration: 10000});
+      }
     }
+  }
+
+  /** Reintenta la carga de respuestas del estudiante en pantalla. */
+  retryAnswers() {
+    const current = this.students[this.currentStudent.index];
+    return this.setCurrentStudent(current || this.currentStudent.student);
   }
 
   reorderStudents(students: Student[], station: Station) {

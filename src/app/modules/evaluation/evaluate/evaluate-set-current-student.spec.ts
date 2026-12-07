@@ -1,4 +1,5 @@
 import {EvaluateComponent} from './evaluate.component';
+import {trackSave} from '../question/pending-saves';
 
 // Prueba aislada (sin TestBed): se instancia el componente con dependencias nulas.
 describe('EvaluateComponent.setCurrentStudent', () => {
@@ -14,7 +15,8 @@ describe('EvaluateComponent.setCurrentStudent', () => {
   }
 
   beforeEach(() => {
-    component = new EvaluateComponent(null, null, null, null, null, null, null);
+    component = new EvaluateComponent(null, null, null, null, null, null,
+      {error: jasmine.createSpy('error')} as any, {instant: (k: string) => k} as any, null);
     component.students = [ana, beto, carla];
     component.station = {id: 10} as any;
   });
@@ -74,5 +76,37 @@ describe('EvaluateComponent.setCurrentStudent', () => {
     await p2;
     expect(component.currentStudent.answers).toEqual([]);
     expect(component.isSpinning).toBeFalse();
+  });
+
+  it('si falla la carga avisa, deja answers a null y retryAnswers recarga al estudiante actual', async () => {
+    const spy = spyOn(component, 'getAnswers').and.returnValues(Promise.reject(new Error('red')), Promise.resolve([{id: 7} as any]));
+    spyOn(console, 'warn');
+
+    await component.setCurrentStudent(beto);
+
+    expect(component.currentStudent.answers).toBeNull();
+    expect(component.answersError).toBeTrue();
+    expect(component.isSpinning).toBeFalse();
+    expect((component as any).message.error).toHaveBeenCalled();
+
+    await component.retryAnswers();
+
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(component.answersError).toBeFalse();
+    expect(component.currentStudent.answers).toEqual([{id: 7} as any]);
+  });
+
+  it('espera a los guardados en vuelo antes de pedir las respuestas', async () => {
+    const save = deferred<void>();
+    trackSave(save.promise);
+    const spy = spyOn(component, 'getAnswers').and.returnValue(Promise.resolve([]));
+
+    const done = component.setCurrentStudent(beto);
+    await Promise.resolve();
+    expect(spy).not.toHaveBeenCalled();
+
+    save.resolve();
+    await done;
+    expect(spy).toHaveBeenCalledTimes(1);
   });
 });

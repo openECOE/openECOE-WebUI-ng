@@ -273,6 +273,8 @@
   "STUDENT": "Estudiante",
   "SELECT_ROLES": "Seleccione roles",
   "ANSWER_SAVING_ERROR": "Ha ocurrido un error guardando la respuesta de la pregunta '{{questionName}}'.<br>Pruebe a recargar la pantalla, y si el problema persiste pongase en contacto con el administrador del sistema.",
+  "ERROR_LOADING_ANSWERS": "No se han podido cargar las respuestas del estudiante. Pulse «Reintentar»; hasta entonces no se puede responder.",
+  "RETRY": "Reintentar",
   "ERROR_SAVE_ANSWER": "Error almacenando la respuesta",
   "SETTINGS": "Ajustes",
   "INPUT_EMAIL": "Por favor, introduzca su usuario",
