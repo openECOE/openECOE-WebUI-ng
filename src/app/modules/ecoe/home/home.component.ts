@@ -79,6 +79,9 @@ export class HomeComponent implements OnInit, OnDestroy {
       this.loadEcoes();
     } else {
       this.userService.userDataChange.pipe(takeUntil(this.destroyed$)).subscribe((user) => {
+        if (!user) {
+          return;
+        }
         this.user = user;
         this.organization = this.user.user.organization;
         this.loadEcoes();
@@ -86,18 +89,23 @@ export class HomeComponent implements OnInit, OnDestroy {
     }
   }
 
+  private readonly skipRelations = ['jobReports','jobCsv','organization','stages','stations','schedules','students','rounds','shifts','evaluators'];
+  private loadSeq = 0;
+  private delistSeq = 0;
+
   async loadEcoes(): Promise<void> {
-    const query = {
-      where: {organization: this.user.user.organization},
-      sort: {$uri: false},
-      perPage: 100
+    if (!this.user || !this.user.user) {
+      return;
     }
-
-    this.ecoesList = (await ECOE.query(query, {
-      paginate: false,
-      cache: false, skip:['jobReports','jobCsv','organization','stages','stations','schedules','students','rounds','shifts','evaluators']
-    })) as ECOE[];
-
+    const seq = ++this.loadSeq;
+    const where = {organization: this.user.user.organization};
+    const skip = this.skipRelations;
+    const all = await this.fetchAllPages((page) =>
+      ECOE.query({where, sort: {$uri: false}, page, perPage: 200}, {paginate: false, cache: false, skip}));
+    // Si hay otra recarga en curso, la última es la que manda (evita duplicados y parpadeo)
+    if (seq === this.loadSeq) {
+      this.ecoesList = all;
+    }
   }
 
   closeDrawer() {
@@ -114,16 +122,16 @@ export class HomeComponent implements OnInit, OnDestroy {
   showDelisted() {
     this.Listed = false;
     this.Delisted = true;
-    //Llamamos a ECOE(la clase), no a ecoe(instancia de la clase)
-    ECOE.archive(
-      {
-        page: 1,
-        perPage: 50,
-        sort: { $uri: false },
-      },
-      { paginate: true, cache: false }
+    const seq = ++this.delistSeq;
+    // Llamamos a ECOE (la clase), no a ecoe (instancia de la clase)
+    const where = this.organization ? {organization: this.organization} : undefined;
+    this.fetchAllPages((page) =>
+      ECOE.archive({where, page, perPage: 200}, {paginate: false, cache: false, skip: this.skipRelations})
     ).then((delisted) => {
-      this.ecoesDelist = delisted.toArray();
+      if (seq === this.delistSeq) {
+        // De la más reciente a la más antigua
+        this.ecoesDelist = delisted.sort((a, b) => Number(b.id) - Number(a.id));
+      }
     });
   }
   restoreEcoe(id: string) {
@@ -141,16 +149,44 @@ export class HomeComponent implements OnInit, OnDestroy {
     });
   }
 
+  private normalizeName(value: any): string {
+    return (value || '').toString().trim().toLowerCase();
+  }
+
+  // La API limita per_page a 200: recorre las páginas hasta agotar resultados
+  private async fetchAllPages(request: (page: number) => Promise<any>): Promise<ECOE[]> {
+    const perPage = 200;
+    const all: ECOE[] = [];
+    for (let page = 1; ; page++) {
+      const result = Array.from((await request(page)) || []) as ECOE[];
+      all.push(...result);
+      if (result.length < perPage) {
+        return all;
+      }
+    }
+  }
+
   userNameAsyncValidator = (control: FormControl) =>
     new Observable((observer: Observer<ValidationErrors | null>) => {
       setTimeout(async () => {
-        const _ecoe = await ECOE.first({where: {name: control.value, organization: this.organization}})
-        const _ecoeArchived = await ECOE.archive({where: {name: control.value, organization: this.organization}})
+        try {
+          const name = this.normalizeName(control.value);
+          const where = {organization: this.organization};
+          const skip = ['jobReports','jobCsv','organization','stages','stations','schedules','students','rounds','shifts','evaluators'];
+          const _active = await this.fetchAllPages((page) =>
+            ECOE.query({where, page, perPage: 200}, {paginate: false, cache: false, skip}));
+          const _archived = await this.fetchAllPages((page) =>
+            ECOE.archive({where, page, perPage: 200}, {paginate: false, cache: false, skip}));
+          const isDuplicated = (list: ECOE[]) => list.some((e) => this.normalizeName(e.name) === name);
 
-        if (_ecoe || _ecoeArchived.length > 0) {
-          // you have to return `{error: true}` to mark it as an error event
-          observer.next({ error: true, duplicated: true });
-        } else {
+          if (name && (isDuplicated(_active) || isDuplicated(_archived))) {
+            // you have to return `{error: true}` to mark it as an error event
+            observer.next({ error: true, duplicated: true });
+          } else {
+            observer.next(null);
+          }
+        } catch (error) {
+          // Si falla la consulta, la API tiene la última palabra (409 al guardar)
           observer.next(null);
         }
         observer.complete();
@@ -231,7 +267,7 @@ export class HomeComponent implements OnInit, OnDestroy {
         this.loadEcoes();
         this.message.createSuccessMsg(this.translate.instant("ECOE_CLONED_SUCCESS"));
       }).catch((err) => {
-        this.message.createErrorMsg(err.error.message);
+        this.message.createErrorMsg((err.error && err.error.message) || this.translate.instant("ERROR_REQUEST_CONTENT"));
       });
   }
 
@@ -282,8 +318,8 @@ export class HomeComponent implements OnInit, OnDestroy {
       })
       .catch(err =>
         {
-          if (err.status === 500) {
-            this.message.createErrorMsg(err.error.message);
+          if (err.status === 500 || err.status === 409) {
+            this.message.createErrorMsg((err.error && err.error.message) || this.translate.instant("ERROR_DUPLICATE_ECOE"));
           } else {
             this.message.createErrorMsg(this.translate.instant("CORRUPTED_JSON_FILE"));
           }
@@ -311,16 +347,21 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   submitECOENameForm(value: any) {
-    new ECOE(this.ecoe).update({name: value.ecoeName}).then(
+    // Los elementos de la lista se cargan sin sus relaciones (skipRelations): la
+    // respuesta del PATCH se pide igual, para no resolver referencias que la
+    // lista nunca cargó.
+    new ECOE(this.ecoe).update({name: value.ecoeName}, {skip: this.skipRelations}).then(
       response => {
         this.message.createSuccessMsg(this.translate.instant('OK_REQUEST_CONTENT'), {nzDuration: 5000});
-        this.ecoe = response;
-        this.ecoeName = this.ecoe.name;
+        this.ecoe.name = response.name;
+        this.ecoeName = response.name;
+        return this.loadEcoes();
       }
     ).catch(
       error => {
-        this.message.createErrorMsg(this.translate.instant('ERROR_REQUEST_CONTENT'), {nzDuration: 5000});
-        value.setValue(this.ecoe.name);
+        this.message.createErrorMsg(
+          this.translate.instant(error && error.status === 409 ? 'ERROR_DUPLICATE_ECOE' : 'ERROR_REQUEST_CONTENT'),
+          {nzDuration: 5000});
       }
     ).finally(
       () => {

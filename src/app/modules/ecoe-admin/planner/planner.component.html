@@ -10,14 +10,51 @@
   </nz-page-header>
 
   <nz-table #table
+            [nzShowPagination]="false"
+            nzSize="small">
+    <thead>
+      <tr>
+        <th text-center>{{"STUDENTS_DISTRIBUTION" | translate}}</th>
+        <th nzWidth="235px">
+          <nz-button-group>
+            <button class="ant-btn"
+                      data-testid="planificador-importar"
+                      nztype="dashed"
+                      nz-button nzType="dashed"
+                      nzSize="medium"
+                      [nzBlock]="true"
+                      style="margin-top: 10px;"
+                      [nzLoading]="loading"
+                      (click)="importPlannersFileSelection()">
+              <i nz-icon nzType="upload" nzTheme="outline"></i>
+                {{"IMPORT_DATA" | translate}}
+            </button>
+            <button nz-button nzType="primary"
+                      data-testid="planificador-exportar"
+                      nzSize="medium"
+                      [nzBlock]="true"
+                      style="margin-top: 10px;"
+                      [nzLoading]="loading"
+                      (click)="exportPlannersTable()">
+              <span nz-icon nzType="download" nzTheme="outline"></span>
+                {{"EXPORT_PLANNERS_TABLE" | translate}}
+            </button>
+          </nz-button-group>
+        </th>
+      </tr>
+    </thead>
+  </nz-table>
+  <nz-table #table
             nzBordered
             [nzData]="rounds"
             [nzLoading]="loading"
-            [nzShowPagination]="false" [nzScroll]="{ x: '800px', y: '600px' }">
+            [nzShowPagination]="false"
+            [nzFrontPagination]="false"
+            [nzScroll]="{ x: '800px', y: '600px' }">
     <thead>
     <tr>
       <th nzWidth="200px" nzLeft="0px">
-        <h3 *ngIf="totalStudents!=0">
+        <h3 *ngIf="totalStudents!=0" data-testid="planificador-sin-asignar">
           <span nz-icon nzType="warning" nzTheme="outline" class="warning"></span>
           {{ 'AUTO_ASSINGMENT_EXCESS_STUDENTS' | translate:{totalStudents: totalStudents} }}
         </h3>
@@ -69,7 +106,8 @@
         </div>
       </td>
       <td nzLeft="200px" *ngFor="let _round of rounds">
-        <app-planner-selector [ecoeId]="ecoeId"
+        <app-planner-selector [attr.data-testid]="'planificador-celda-' + _shift.shiftCode + '-' + _round.roundCode"
+                              [ecoeId]="ecoeId"
                               [round]="_round"
                               [shift]="_shift"
                               [stationsNum]="stationsTotal"
@@ -98,11 +136,13 @@
           nzSize="large"
           [nzBlock]="true"
           style="margin-top: 10px;"
-          (click)="autoCreatePlanners()"
+          (click)="openAutoAssignModal()"
+          [disabled]="loading"
           [nzLoading]="loading">
     <i nz-icon nzType="usergroup-add" nzTheme="outline"></i>
     {{"AUTO_PLANNERS" | translate}}
   </button>
+
 
   <ng-container>
     <nz-drawer
@@ -119,6 +159,24 @@
                 [nzDescription]="error.reason.message"
                 nzShowIcon>
     </nz-alert>
+    </nz-drawer>
+    <nz-drawer
+    [nzClosable]="true"
+    [nzVisible]="importErrors.length > 0"
+    nzPlacement="right"
+    [nzTitle]="'ERRORS' | translate"
+    (nzOnClose)="clearImportResult()"
+    [nzWidth]="540">
+      <div data-testid="planificador-errores-importacion">
+        <nz-alert nzType="error" nzShowIcon style="margin-bottom: 8px;"
+                  [nzMessage]="importErrorMessage"></nz-alert>
+        <nz-alert *ngFor="let error of importErrors"
+                  nzType="error"
+                  nzShowIcon
+                  [nzMessage]="'IMPORT_ROW' | translate:{row: error.row}"
+                  [nzDescription]="error.message">
+        </nz-alert>
+      </div>
     </nz-drawer>
   </ng-container>
 </nz-content>
@@ -140,11 +198,11 @@
       <nz-form-label [nzRequired]="true">{{"DATE" | translate}}</nz-form-label>
       <nz-form-control>
         <nz-input-group nzCompact>
-          <nz-date-picker [formControlName]="'datePicker'"
+          <nz-date-picker data-testid="turno-fecha" nzDropdownClassName="turno-fecha-dropdown" [formControlName]="'datePicker'"
                           nzFormat="dd-MM-yyyy"
                           [nzPlaceHolder]="'SELECT_DATE' | translate">
           </nz-date-picker>
-          <nz-time-picker formControlName="timePicker"
+          <nz-time-picker data-testid="turno-hora" nzPopupClassName="turno-hora-dropdown" formControlName="timePicker"
                           [nzPlaceHolder]="'SELECT_HOUR' | translate"
                           nzFormat="HH:mm">
           </nz-time-picker>
@@ -207,4 +265,28 @@
       </button>
     </ng-template>
   </form>
+</nz-modal>
+
+<input type="file"
+  #fileInputXLSX
+  (change)="importPlannersTable($event)"
+  style="display: none"
+  data-testid="planificador-importar-fichero"
+  accept="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+<nz-modal [(nzVisible)]="showAutoAssignModal"
+          [nzTitle]="'AUTO_ASSIGN_ORDER_TITLE' | translate"
+          (nzOnCancel)="cancelAutoAssignModal()"
+          (nzOnOk)="confirmAutoAssignModal()"
+          [nzOkText]="'ACCEPT' | translate"
+          [nzCancelText]="'CANCEL' | translate"
+          [nzMaskClosable]="false">
+  <p>{{"AUTO_ASSIGN_ORDER_HELP" | translate}}</p>
+  <nz-select id="autoAssignCriterion" data-testid="autoasignacion-criterio" style="width: 100%;" [(ngModel)]="selectedCriterion">
+    <nz-option *ngFor="let c of sortCriteria"
+               nzCustomContent
+               [nzValue]="c"
+               [nzLabel]="'AUTO_ASSIGN_ORDER_' + c | translate">
+      <span [attr.data-testid]="'autoasignacion-criterio-' + c">{{ 'AUTO_ASSIGN_ORDER_' + c | translate }}</span>
+    </nz-option>
+  </nz-select>
 </nz-modal>

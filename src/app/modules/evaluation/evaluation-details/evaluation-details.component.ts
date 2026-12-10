@@ -75,9 +75,9 @@ export class EvaluationDetailsComponent implements OnInit {
       this.selectedEcoeDay = params['date'];
 
       if (params['roundId'] && params['stationId']) {
-        this.selectedRound = await Round.fetch(params['roundId'])
+        this.selectedRound = await Round.fetch(params['roundId'], {skip: ['ecoe']})
 
-        this.selectedStation = await Station.fetch(params['stationId'],{skip: ['childrenStations']})
+        this.selectedStation = await Station.fetch(params['stationId'],{skip: ['childrenStations', 'ecoe']})
       }
     } catch (error) {
       console.error(error);

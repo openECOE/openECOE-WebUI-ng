@@ -59,7 +59,7 @@
 </div>
 
 <ng-template #soundAlert>
-  <div class="ant-notification-notice-content">
+  <div class="ant-notification-notice-content" data-testid="aviso-sonido">
     <div class="ant-notification-notice-with-icon">
       <span class="ant-notification-notice-icon">
         <i nz-icon nzType="sound" [nzTheme]="'twotone'" [nzTwotoneColor]="'red'"></i>
@@ -69,7 +69,7 @@
         {{'SOUND_MUTED_INFO' | translate }}
       </div>
       <span class="ant-notification-notice-btn">
-        <button (click)="closeNotifSoundError()" nz-button nzDanger nzType="small">
+        <button (click)="closeNotifSoundError()" data-testid="aviso-sonido-cerrar" nz-button nzDanger nzType="small">
           <i nz-icon nzType="sound"></i><span>{{'ACTIVATE_SOUND'| translate}}</span>
         </button>
       </span>

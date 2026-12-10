@@ -1,7 +1,8 @@
 import {Component, Input, OnInit} from '@angular/core';
-import {Answer, AnswerRange, QuestionRange} from '@app/models';
+import {Answer, AnswerRange, AnswerSchema, Question, QuestionRange, Station, Student} from '@app/models';
 import {QuestionBaseComponent} from '@app/modules/evaluation/question/question-base/question-base.component';
 import { NzMessageService } from 'ng-zorro-antd/message';
+import {findOwnAnswer} from '../answer-owner';
 import {TranslateService} from '@ngx-translate/core';
 
 @Component({
@@ -11,9 +12,17 @@ import {TranslateService} from '@ngx-translate/core';
 })
 export class QuestionRangeComponent extends QuestionBaseComponent implements OnInit {
 
+  @Input() questiondesc: Question;
   @Input() question: QuestionRange;
+  @Input() station?: Station = null;
+  @Input() student?: Student = null;
+
 
   selected: number;
+  
+  _questionSchema: QuestionRange = null;
+  _questionAnswer: Answer = null;
+  loading: boolean=true;
 
   constructor(protected message: NzMessageService,
               protected translate: TranslateService) {
@@ -21,7 +30,7 @@ export class QuestionRangeComponent extends QuestionBaseComponent implements OnI
   }
 
   ngOnInit() {
-
+    this._questionSchema = this.questiondesc.schema as QuestionRange;
   }
 
   loadSelected(answer: Answer) {
@@ -35,8 +44,29 @@ export class QuestionRangeComponent extends QuestionBaseComponent implements OnI
       this.selected = value;
       (answer.schema as AnswerRange).selected = value;
       answer.points = (this.question.max_points / this.question.range) * value;
-      this.saveAnswer(answer);
+      this.saveAnswer(answer).catch(reason => console.error(reason));
     }
+  }
+
+  async findAnswer(questiondesc: Question, answersList: Array<Answer>): Promise<Answer> {
+    let _answer = null;
+    if (answersList) {
+      // console.log(question.id, 'findAnswer for Question:', question, 'in', answersList);
+      _answer = findOwnAnswer(answersList, questiondesc, this.student, this.station);
+      _answer = _answer || await this.createAnswer(questiondesc)
+    }
+    return _answer;
+  }
+
+  async createAnswer(questiondesc: Question) {
+    const _answer = new Answer({
+      station: this.station,
+      student: this.student,
+      question: questiondesc,
+      schema: new AnswerSchema(questiondesc.schema.type)
+    })
+
+    return _answer
   }
 
 }

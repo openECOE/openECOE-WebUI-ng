@@ -20,6 +20,12 @@ export class ApiService {
 
   constructor(private http: HttpClient) {}
 
+  /** Permisos del usuario actual sobre una ECOE (`GET /ecoes/<id>/permissions`). */
+  getEcoePermissions(ecoeId: number | string): Observable<{ manage?: boolean }> {
+    const url = `${environment.API_ROUTE}/${this.apiUrl}/ecoes/${ecoeId}/permissions`;
+    return this.http.get<{ manage?: boolean }>(url);
+  }
+
   removeAnswer(studentId: number, option: Option) {
     const url = `${environment.API_ROUTE}/${this.apiUrl}/students/${studentId}/answers/${option.id}`;
     const options = {
@@ -175,12 +181,20 @@ export class ApiService {
 
   getResourceFile(ref: string): Observable<any> {
     const url = `${environment.API_ROUTE}/${this.apiUrl}/${ref}`;
+
+    const headers = new HttpHeaders({
+      'Cache-Control': 'no-cache, no-store, must-revalidate',
+      'Pragma': 'no-cache',
+      'Expires': '0'
+    });
+
     const _options = {
+      headers: headers,
       observe: "body",
       responseType: "arraybuffer",
     };
     return this.http
-      .get(url, { observe: "response", responseType: "arraybuffer" })
+      .get(url, { headers: headers, observe: "response", responseType: "arraybuffer" })
       .pipe(
         map((response) => {
           return response.body;
@@ -328,5 +342,9 @@ export class ApiService {
   importStationsJSON(ecoe: ECOE, stations: any){
     const url = `${environment.API_ROUTE}/${this.apiUrl}/ecoes/${ecoe.id}/stations/import`;
     return this.http.post(url, stations);
+  }
+  importPlannerXLSX(ecoe: ECOE, planners: FormData){
+    const url = `${environment.API_ROUTE}/${this.apiUrl}/ecoes/${ecoe.id}/planners/import`;
+    return this.http.post(url, planners)
   }
 }

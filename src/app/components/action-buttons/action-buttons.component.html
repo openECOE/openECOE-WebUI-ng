@@ -31,14 +31,14 @@
               [nzType]="'vertical'">
   </nz-divider>
 
-  <i nz-icon nzType="edit" [nzTheme]="'outline'"
+  <i *ngIf="showEditButton" data-testid="fila-editar" nz-icon nzType="edit" [nzTheme]="'outline'"
      [nz-tooltip] [nzTooltipTitle]="'EDIT' | translate"
      (click)="startEdit.emit()" tappable success-color>
   </i>
 
   <nz-divider [nzType]="'vertical'" *ngIf="showDeleteButton"></nz-divider>
 
-  <a *ngIf="showDeleteButton"
+  <a *ngIf="showDeleteButton" data-testid="fila-borrar"
      nz-popconfirm [nzPopconfirmTitle]="'DELETE_CONFIRMATION' | translate"
      (nzOnConfirm)="delete.emit()">
     <i nz-icon nzType="delete" [nz-tooltip] [nzTooltipTitle]="'DELETE' | translate" danger-color></i>
@@ -46,7 +46,7 @@
 </ng-container>
 
 <ng-container *ngIf="isEditing">
-  <i nz-icon nzType="save"
+  <i nz-icon nzType="save" data-testid="fila-guardar"
      [nz-tooltip] [nzTooltipTitle]="(isNewItem ? 'SAVE' : 'UPDATE') | translate"
      (click)="save.emit()"
      success-color tappable>

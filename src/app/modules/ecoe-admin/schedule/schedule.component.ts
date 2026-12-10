@@ -130,7 +130,7 @@ export class ScheduleComponent implements OnInit {
 
   orderSchedules(schedules: Schedule[]): Schedule[] {
     // @ts-ignore
-    return schedules.sort((a, b) => a.stage.order > b.stage.order);
+    return schedules.sort((a, b) => a.stage.order - b.stage.order);
   }
 
   createSchedule(name: string, duration: number) {

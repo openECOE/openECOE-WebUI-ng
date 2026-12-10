@@ -5,6 +5,9 @@ import {Pagination} from '@openecoe/potion-client';
 
 import {OptionFormComponent} from '../option-form/option-form.component';
 import {ActivatedRoute} from '@angular/router';
+import {NzMessageService} from 'ng-zorro-antd/message';
+import {TranslateService} from '@ngx-translate/core';
+import {calculateTotalPoints} from '@app/services/questions/points';
 
 @Component({
   selector: 'app-question-form',
@@ -32,7 +35,8 @@ export class QuestionFormComponent implements OnInit, OnChanges {
   public questionTypeOptions: Array<{ type: string, label: string }> = [
     {type: 'radio', label: 'ONE_ANSWER'},
     {type: 'checkbox', label: 'MULTI_ANSWER'},
-    {type: 'range', label: 'VALUE_RANGE'}
+    {type: 'range', label: 'VALUE_RANGE'},
+    {type: 'grid', label: 'GRID_ANSWER'}
   ];
 
   selectedQType: string = this.questionTypeOptions[0].type;
@@ -41,7 +45,9 @@ export class QuestionFormComponent implements OnInit, OnChanges {
 
 
   constructor(private fb: FormBuilder,
-              private route: ActivatedRoute) { }
+              private route: ActivatedRoute,
+              private message: NzMessageService,
+              private translate: TranslateService) { }
 
   ngOnInit() {
     this.ecoeId = this.route.snapshot.parent.params.ecoeId;
@@ -213,15 +219,19 @@ export class QuestionFormComponent implements OnInit, OnChanges {
     if (this.questionForm.valid) {
       let formValidFlag: boolean = true;
 
+      let visibleErrors = false;
       this.optionsRef.toArray().forEach((item) => {
         if (!item.submitForm()) {
           formValidFlag = false;
-          return;
+          visibleErrors = visibleErrors || item.hasVisibleErrors();
         }
       });
 
       if (!formValidFlag) {
-        return;
+        if (visibleErrors) {
+          this.showInvalidMessage();
+        }
+        return false;
       }
 
       const auxQuestions = this.questionForm.get('questionRow').value.map((item, idx) => {
@@ -238,7 +248,15 @@ export class QuestionFormComponent implements OnInit, OnChanges {
       this.returnData.emit(auxQuestions);
     }
 
+    if (!this.questionForm.valid) {
+      this.showInvalidMessage();
+    }
+
     return this.questionForm.valid;
+  }
+
+  private showInvalidMessage() {
+    this.message.warning(this.translate.instant('QUESTION_FORM_INVALID'));
   }
 
   onQuestionTypeChange(event: string) {
@@ -248,29 +266,10 @@ export class QuestionFormComponent implements OnInit, OnChanges {
   }
 
   onReceivePointValues($event: any[]) {
-    this.totalPoints = 0;
     const questionOrder = $event[0];
     const questionType = this.control.value[questionOrder]['questionType'];
-    switch (questionType) {
-      case this.questionTypeOptions[0].type: { // RB
-        this.totalPoints = ($event[1].length > 0) ? Math.max(...(Array.from( $event[1], x => x['value'] ))) : 0;
-        this.getFormControl('points', $event[0]).setValue(this.totalPoints);
-        break;
-      }
-      case this.questionTypeOptions[1].type: { // CH
-        $event[1].forEach(item => {
-          this.totalPoints += parseInt(item.value ? item.value : 0, 10);
-          this.getFormControl('points', $event[0]).setValue(this.totalPoints);
-        });
-        break;
-      }
-      case this.questionTypeOptions[2].type: {
-        $event[1].forEach(item => {
-          this.totalPoints += parseInt(item.value ? item.value : 0, 10);
-          this.getFormControl('points', $event[0]).setValue(this.totalPoints);
-        });
-        break;
-      }
-    }
+    const values = Array.from($event[1] || [], x => x['value']);
+    this.totalPoints = calculateTotalPoints(questionType, values);
+    this.getFormControl('points', questionOrder).setValue(this.totalPoints);
   }
 }

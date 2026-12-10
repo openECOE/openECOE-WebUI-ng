@@ -9,9 +9,11 @@ import {
   Question,
   QuestionSchema,
   QuestionBase,
-  QuestionRange, QuestionCheckBox, QuestionRadio, QuestionOption, ECOE
+  QuestionRange, QuestionCheckBox, QuestionRadio, QuestionOption, ECOE,
+  QuestionGrid
 } from '../../models';
 import {Pagination} from '@openecoe/potion-client';
+import {firstPoints, toPoints} from './points';
 import {BehaviorSubject, Observable} from 'rxjs';
 
 @Injectable({
@@ -77,7 +79,14 @@ export class QuestionsService {
           currentBlock.name = item[this.HEADER.description];
           currentBlock.questions = [];
         }
-      } else if (item[this.HEADER.order] && item[this.HEADER.description] && item[this.HEADER.points]) {
+      } else if (item[this.HEADER.order] && item[this.HEADER.description]) {
+        if (toPoints(item[this.HEADER.points]) === null) {
+          this.logPromisesERROR.push({
+            value: item,
+            reason: new Error(`Puntos no numéricos en la fila de la pregunta ${item[this.HEADER.order]}`)
+          });
+          return;
+        }
         item[this.OPTIONS] = this.getOptions(item);
         currentBlock.questions.push(item);
       }
@@ -177,11 +186,6 @@ export class QuestionsService {
       return error;
 
     }
-
-
-
-
-
   }
 
   private async getArea(area: Area | String, ecoe: ECOE | number): Promise<Area> {
@@ -211,7 +215,7 @@ export class QuestionsService {
         const body = {
           label: ((item[this.OPTION + (idx + 1)])) ? (item[this.OPTION + (idx + 1)]).toString() : item['label'],
           order: (item[this.HEADER.order]) ? item[this.HEADER.order] : idx,
-          points: (item[this.POINTS + (idx + 1)]) ? (item[this.POINTS + (idx + 1)]) : item[this.POINTS],
+          points: firstPoints(item[this.POINTS + (idx + 1)], item[this.POINTS]),
           question: idQuestion
         };
         await (new Option(body)).save()
@@ -250,16 +254,34 @@ export class QuestionsService {
         const getRateCount = () => {
           const _options = item[this.OPTIONS];
           if (_options) {
-            return _options['ratecount'];
+            if (_options['rateCount'] === null && _options[0].rateCount === null) {
+              return 10;
+            } else if  (_options['rateCount'] === undefined && _options[0].rateCount === undefined) {
+              return 10;
+            } else if (_options['rateCount'] === null || _options['rateCount'] === undefined) {
+              return _options[0].rateCount;
+            } else if (_options[0].rateCount === null || _options[0].rateCount === undefined) {
+              return _options['rateCount'];
+            } else {
+              return 10;
+            }
           } else {
             return 10;
           }
         }
-
-        _schema.range = item[this.HEADER.range] || getRateCount();
-
+        const rateCountFromGet= getRateCount();
+        /* In order to avoid null/undefined assignations to Range property, 
+         * parameters values inside item and _options are strictly controlled
+         */
+        if (item[this.HEADER.range] === null || item[this.HEADER.range] === undefined) {
+          _schema.range = rateCountFromGet
+        } else if (rateCountFromGet === null || rateCountFromGet === undefined) {
+          _schema.range = item[this.HEADER.range]
+        } else {
+          _schema.range = item[this.HEADER.range] || rateCountFromGet;
+        }
         _schema.max_points = item[this.HEADER.points];
-      } else if (_schema instanceof QuestionRadio || _schema instanceof QuestionCheckBox) {
+      } else if (_schema instanceof QuestionRadio || _schema instanceof QuestionCheckBox || _schema instanceof QuestionGrid) {
         const _options = item[this.OPTIONS];
 
         if (_options.length === 0) {
@@ -276,8 +298,21 @@ export class QuestionsService {
           const _questionOption = new QuestionOption();
 
           _questionOption.id_option = idx;
-          _questionOption.points = opt.points || opt[`points${idx}`];
-          _questionOption.label = opt.label || opt[`option${idx}`];
+          /* In order to avoid null/undefined assignations to Points property, 
+           * parameters values inside opt object are strictly controlled
+           */
+          _questionOption.points = firstPoints(opt.points, opt[`points${idx}`]);
+          /* In order to avoid null/undefined assignations to Label property, 
+           * parameters values inside opt object are strictly controlled
+           */
+          if (opt[`option${idx}`] === undefined || opt[`option${idx}`] === null) {
+            _questionOption.label = opt.label;
+          } else if (opt.label === undefined || opt.label === null) {
+             _questionOption.label = opt[`option${idx}`];
+          }
+          else {
+             _questionOption.label = opt.label || opt[`option${idx}`];
+          }
           _questionOption.order = opt.order ? opt.order : idx;
 
           _schema.options.push(_questionOption);
@@ -452,7 +487,7 @@ export class QuestionsService {
       sort: {order: false}
     }, {
       cache: false,
-      skip: []
+      skip: ['ecoe']
     })
       .then((qblocks: Block[]) => {
         for (const qblock of qblocks) {
@@ -462,7 +497,7 @@ export class QuestionsService {
           }, {
             paginate: false,
             cache: false,
-            skip: ['area']
+            skip: ['area', 'ecoe']
           })
             .then((questions: Question[]) => {
               questionsByBlock.push({

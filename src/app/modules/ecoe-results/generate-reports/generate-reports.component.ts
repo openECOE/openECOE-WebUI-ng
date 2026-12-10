@@ -10,6 +10,7 @@ import { TemplateService } from "@app/services/report-template/template.service"
 import { NzMessageService } from 'ng-zorro-antd/message';
 import {TranslateService} from '@ngx-translate/core';
 import { HttpClient } from '@angular/common/http';
+import { ActionMessagesService } from '@app/services/action-messages/action-messages.service';
 
 @Component({
   selector: "app-generate-reports",
@@ -106,7 +107,8 @@ export class GenerateReportsComponent implements OnInit {
     private template: TemplateService,
     private message: NzMessageService,
     private translate: TranslateService,
-    private http: HttpClient
+    private http: HttpClient,
+    private messages: ActionMessagesService
   ) {}
 
   ngOnInit(): void {
@@ -137,7 +139,14 @@ export class GenerateReportsComponent implements OnInit {
   }
   
   async getVariables() {
-    const response = await this.api.getResource(`ecoes/${this.ecoeId}/results/variables`).toPromise();
+    let response;
+    try {
+      response = await this.api.getResource(`ecoes/${this.ecoeId}/results/variables`).toPromise();
+    } catch (error) {
+      console.error(error);
+      this.messages.createApiErrorMsg(error, this.translate.instant('ERROR_RESULTS_LOAD'));
+      return;
+    }
     const variables = response.variables;
     const descriptions = response.descriptions;
   
@@ -355,28 +364,55 @@ export class GenerateReportsComponent implements OnInit {
     this.router.navigate(["/ecoe/" + this.ecoeId + "/results"]).finally();
   }
 
-  saveTemplate(): void {
+  async saveTemplate(): Promise<boolean> {
     const htmlString = this.editorContent;
     const htmlContent = '<html><head><meta charset="UTF-8"><style>body { margin: 24px 40px; padding: 10px; line-height: 1.0; } table { border: 1px solid #000; border-collapse: collapse; } table th, table td { border: 1px solid #000; padding: 5px; } table p { margin: 0; }</style></head><body>' + htmlString + '</body></html>';
-  
-    from(this.template.createTemplate(this.ecoe, htmlContent)).subscribe(() => {
+
+    try {
+      await this.template.createTemplate(this.ecoe, htmlContent);
       console.log('Plantilla guardada exitosamente');
       this.createMessage('success');
-    });
+      return true;
+    } catch (error) {
+      console.error('Error al guardar la plantilla:', error);
+      this.messages.createApiErrorMsg(error, this.translate.instant('ERROR_SAVE_TEMPLATE'));
+      return false;
+    }
   }
 
   createMessage(type: string): void {
     this.message.create(type, this.translate.instant('TEMPLATE_SAVED'));
   }
 
-  generateResult() {
-    this.saveTemplate();
+  /** Indica si el editor no tiene texto (descontando etiquetas HTML y espacios). */
+  isTemplateEmpty(): boolean {
+    const text = (this.editorContent || '')
+      .replace(/<[^>]*>/g, '')
+      .replace(/&nbsp;|&#160;/gi, ' ')
+      .replace(/\s+/g, '');
+    return text.length === 0;
+  }
+
+  async generateResult() {
+    if (this.isTemplateEmpty()) {
+      this.message.warning(this.translate.instant('TEMPLATE_EMPTY'));
+      return;
+    }
+    // Primero se guarda la plantilla; solo si va bien se lanza la generación
+    if (!(await this.saveTemplate())) {
+      return;
+    }
     this.generarReportes(this.ecoeId)
       .then(() => {
         this.router.navigate(["/ecoe/" + this.ecoeId + "/results"]).finally();
       })
       .catch(error => {
         console.error('Error al generar los reportes:', error);
+        // 409: la ECOE no tiene plantilla de informe; otros errores: su message
+        this.messages.createApiErrorMsg(
+          error,
+          this.translate.instant('ERROR_GENERATE_REPORTS')
+        );
       });
   }
 

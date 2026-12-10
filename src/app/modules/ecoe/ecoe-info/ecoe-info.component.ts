@@ -146,7 +146,10 @@ export class EcoeInfoComponent implements OnInit {
       }
     ).catch(
       error => {
-        this.message.error(this.translate.instant('ERROR_REQUEST_CONTENT'), {nzDuration: 5000});
+        const msg = error && error.status === 409
+          ? (error.error && error.error.message) || this.translate.instant('ERROR_ARCHIVE_ECOE_ACTIVE_CHRONO')
+          : this.translate.instant('ERROR_REQUEST_CONTENT');
+        this.message.error(msg, {nzDuration: 5000});
       }
     ).finally(
       () => {
@@ -218,7 +221,8 @@ export class EcoeInfoComponent implements OnInit {
         console.warn(err);
         this.modalSrv.error({
           nzMask: false,
-          nzTitle: this.translate.instant('ERROR_ACTION_STATE_DRAFT')
+          nzTitle: this.translate.instant('ERROR_ACTION_STATE_DRAFT'),
+          nzContent: err && err.status === 409 && err.error ? err.error.message : undefined
         });
       })
       .finally(() => {

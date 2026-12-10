@@ -4,6 +4,8 @@ import { Area, ECOE } from "../../../models";
 import { ApiService } from "@app/services/api/api.service";
 import { NzTableSortFn, NzTableSortOrder } from "ng-zorro-antd/table";
 import { zip } from "rxjs";
+import { TranslateService } from "@ngx-translate/core";
+import { ActionMessagesService } from "@app/services/action-messages/action-messages.service";
 
 class Puntuacion {
   idStudent?: number;
@@ -49,26 +51,37 @@ export class GradesComponent implements OnInit {
   constructor(
     private api: ApiService,
     private router: Router,
-    private route: ActivatedRoute
+    private route: ActivatedRoute,
+    private messages: ActionMessagesService,
+    private translate: TranslateService
   ) {}
 
   ngOnInit(): void {
     this.route.params.subscribe((params) => {
       this.ecoeId = +params.ecoeId;
 
-      ECOE.fetch<ECOE>(this.ecoeId, { cache: false }).then((value) => {
-        this.ecoe = value;
-        this.ecoe_name = this.ecoe.name;
+      ECOE.fetch<ECOE>(this.ecoeId, { cache: false })
+        .then((value) => {
+          this.ecoe = value;
+          this.ecoe_name = this.ecoe.name;
 
-        const excludeItems = [];
-
-        this.ecoe.results().then((response: Puntuacion[]) => {
-          this.results = response.sort((a, b) => b.points - a.points);
-          this.totalItems = response.length;
-          this.resultsByArea();
-        });
-      });
+          return this.ecoe.results().then((response: Puntuacion[]) => {
+            this.results = response.sort((a, b) => b.points - a.points);
+            this.totalItems = response.length;
+            this.resultsByArea();
+          });
+        })
+        .catch((error) => this.showError(error));
     });
+  }
+
+  private showError(error: any, fallbackKey: string = "ERROR_RESULTS_LOAD") {
+    console.error(error);
+    this.cargarByArea = false;
+    this.messages.createApiErrorMsg(
+      error,
+      this.translate.instant(fallbackKey)
+    );
   }
 
   pageChange() {
@@ -113,6 +126,17 @@ export class GradesComponent implements OnInit {
         );
 
         document.body.removeChild(link);
+      }, (error) => {
+        // Con responseType arraybuffer el cuerpo del error llega como bytes
+        let body = error && error.error;
+        if (body instanceof ArrayBuffer) {
+          try {
+            body = JSON.parse(new TextDecoder().decode(body));
+          } catch (e) {
+            body = undefined;
+          }
+        }
+        this.showError({ error: body }, "ERROR_RESULTS_DOWNLOAD");
       });
   }
 
@@ -140,6 +164,14 @@ export class GradesComponent implements OnInit {
     ).then((results) => {
       //results es un Array de objetos
       const areas = results["items"] as Area[];
+      if (areas.length === 0 || this.totalItems === 0) {
+        // Nada que pedir: se apaga la carga y la tabla muestra «No hay datos»
+        this.headerResultsByArea = [];
+        this.bodyResultsByArea = [];
+        this.bodyResultsByAreaStructure = [];
+        this.cargarByArea = false;
+        return;
+      }
       let array = [];
       for (const _area of areas) {
         let arearesults = this.api.getResource(
@@ -231,12 +263,12 @@ export class GradesComponent implements OnInit {
           this.bodyResultsByAreaStructure = codeHead;
           this.cargarByArea = false;
         },
-        (error) => console.log(error),
+        (error) => this.showError(error),
         () => {
           return;
         } /**Funcion llamada al acabar el zip() */
       );
-    });
+    }).catch((error) => this.showError(error));
   }
 
   escribirporcentaje(dato) {

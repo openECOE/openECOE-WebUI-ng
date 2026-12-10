@@ -26,7 +26,7 @@
         <th>{{"STATIONS" | translate}}</th>
         <th nzAlign="right" nzRight>
           <nz-button-group>
-            <button nz-button [nzType]="'primary'" class="margin-left"
+            <button nz-button data-testid="tabla-anadir" [nzType]="'primary'" class="margin-left"
                     [nz-tooltip] [nzTooltipTitle]="'ADD_EVALUATOR' | translate"
                     (click)="showModal()">
               <i nz-icon nzType="plus-circle" nzTheme="twotone" icon-16></i>
@@ -78,32 +78,35 @@
     
     <form nz-form [formGroup]="validateForm">
       <nz-form-item *ngIf="showAddEvaluator">
-        <nz-form-control [nzSpan]="24" nzHasFeedback>
-          <nz-input-group>
-            <nz-form-label >Correo electrónico</nz-form-label>
+        <nz-input-group>
+          <nz-form-label >{{'EMAIL' | translate}}</nz-form-label>
+          <nz-form-control [nzSpan]="24" nzHasFeedback>
             <nz-select 
+              data-testid="evaluador-correo"
               style="width: 100%"
               nzSize="medium"
               formControlName="email"
               nzShowSearch nzAllowClear 
               [nzPlaceHolder]="'EMAIL' | translate"
             >
-
               <nz-option *ngFor="let user of listUsers"
+                          nzCustomContent
                           [nzLabel]="user.email | translate"
                           [nzValue]="user.email"
             >
+                <span [attr.data-testid]="'evaluador-opcion-' + user.email">{{ user.email | translate }}</span>
               </nz-option>
             </nz-select>
-          </nz-input-group>
-        </nz-form-control>
+          </nz-form-control>
+        </nz-input-group>
       </nz-form-item>
 
       <nz-form-item>
         <nz-form-control>
           <nz-input-group>
-            <nz-form-label >Estación/es</nz-form-label>
+            <nz-form-label >{{'STATION_SOME' | translate}}</nz-form-label>
             <nz-select
+            data-testid="evaluador-estaciones"
             style="width: 100%"
             nzSize="medium"
             [nzMaxTagCount]="4"
@@ -114,9 +117,11 @@
             formControlName="stations"
           >
             <nz-option *ngFor="let station of listStations"
+                        nzCustomContent
                         [nzLabel]="station.name | translate"
                         [nzValue]="station"
             >
+              <span [attr.data-testid]="'evaluador-opcion-' + station.name">{{ station.name | translate }}</span>
             </nz-option>
           </nz-select>
           </nz-input-group>
@@ -133,12 +138,14 @@
     [nzTitle]="'IMPORT_ERRORS' | translate"
     (nzOnClose)="clearImportErrors()"
     [nzWidth]="540">
-    <nz-alert *ngFor="let error of logPromisesERROR"
-              nzType="error"
-              [nzMessage]="error.reason.statusText"
-              [nzDescription]="error.reason.message"
-              nzShowIcon>
-    </nz-alert>
+    <div data-testid="importar-errores">
+      <nz-alert *ngFor="let error of logPromisesERROR"
+                nzType="error"
+                [nzMessage]="error.reason.statusText"
+                [nzDescription]="error.reason.message"
+                nzShowIcon>
+      </nz-alert>
+    </div>
   </nz-drawer>
   </ng-container>
 </nz-content>

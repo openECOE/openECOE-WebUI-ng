@@ -1,6 +1,7 @@
 import {Item, Pagination, Route} from '@openecoe/potion-client';
 import {Area, Station, Student} from '@models/ecoe';
 import {ItemUpdateOptions} from '@openecoe/potion-client/core/item';
+import {toPoints} from '@app/services/questions/points';
 
 // Question types
 
@@ -38,6 +39,8 @@ export class QuestionRadio extends QuestionBase {
     this.options = [];
   }
 
+  options: QuestionOption[];
+
   set max_points(points: number) {
 
     if (this.options.length > 0) {
@@ -46,8 +49,6 @@ export class QuestionRadio extends QuestionBase {
       _option.points = points;
     }
   }
-
-  options: QuestionOption[];
 
   get max_points() {
     // Calculate max points possible with the summatory of all positive values
@@ -68,6 +69,7 @@ export class QuestionCheckBox extends QuestionBase {
       this.options.map(option => option.points = option.points * diffPoints);
     }
   }
+
 
   private _options: QuestionOption[];
 
@@ -124,6 +126,30 @@ export class QuestionRange extends QuestionBase {
   }
 }
 
+export class QuestionGrid extends QuestionBase{
+  constructor(){
+    super('grid');
+    this.options = [];
+    //this.gridrows=1;
+  }
+  options: QuestionOption[];
+  //gridrows: number;
+
+  set max_points(points: number) {
+    if (this.options.length > 0) {
+      // Recalculate options points, for radio assigns max points to value with max points
+      const _option: QuestionOption = this.options.reduce((a, b) => (a.points > b.points) ? a : b);
+      _option.points = points;
+    }
+  }
+  
+   get max_points() {
+    // Calculate max points possible with the summatory of all positive values
+    return Math.max(...this.options.filter(option => option.points > 0).map(option => option.points), 0);
+  }
+
+}
+
 export class Question extends Item {
   id: number;
   area: Area | number;
@@ -164,13 +190,28 @@ export class Question extends Item {
   save(): Promise<this> {
     this.question_schema = this.questionSchema;
     this.max_points = this.maxPoints;
-    delete this.schema;
-    return super.save();
+    // El esquema no debe viajar en el POST/PATCH (toJSON de potion solo serializa propiedades
+    // enumerables), pero la instancia nunca puede quedarse sin él: se marca como no enumerable
+    Question.hideSchema(this);
+    const schema = this.schema;
+    return super.save().then(result => {
+      if (result && result !== this && result.schema === undefined) {
+        Question.hideSchema(result, schema);
+      }
+      return result;
+    });
+  }
+
+  private static hideSchema(question: any, schema = question.schema) {
+    Object.defineProperty(question, 'schema', {
+      value: schema, enumerable: false, writable: true, configurable: true
+    });
   }
 
   update(data?: any, options?: ItemUpdateOptions): Promise<this> {
     data.question_schema = JSON.stringify(data.schema);
-    data.max_points = data?.schema?.max_points || undefined;
+    const maxPoints = toPoints(data?.schema?.max_points);
+    data.max_points = maxPoints === null ? undefined : maxPoints;
     delete data.schema;
     return super.update(data, options);
   }
@@ -225,7 +266,7 @@ export class Answer extends Item {
 
   update(data?: any, options?: ItemUpdateOptions): Promise<this> {
     data.answer_schema = this.answerSchema;
-    return super.update(data, options);
+    return super.update(data, {skip: ['ecoe'], ...options});
   }
 }
 
@@ -265,10 +306,18 @@ export class AnswerRange extends AnswerBase {
   selected: number;
 }
 
+export class AnswerGrid extends AnswerBase{
+  constructor(){
+    super('grid');
+  }
+  selected: QuestionOption;
+}
+
 export const QuestionType: any = {
   'radio': {class: QuestionRadio, answerClass: AnswerRadio, label: 'ONE_ANSWER'},
   'checkbox': {class: QuestionCheckBox, answerClass: AnswerCheckBox, label: 'MULTI_ANSWER'},
   'range': {class: QuestionRange, answerClass: AnswerRange, label: 'VALUE_RANGE'},
+  'grid':{class: QuestionGrid, answerClass: AnswerGrid, label: 'GRID_ANSWER'},
   'RB': {class: QuestionRadio, answerClass: AnswerRadio, label: 'ONE_ANSWER'},
   'CH': {class: QuestionCheckBox, answerClass: AnswerCheckBox, label: 'MULTI_ANSWER'},
   'RS': {class: QuestionRange, answerClass: AnswerRange, label: 'VALUE_RANGE'}
@@ -356,7 +405,7 @@ export class QuestionOld extends Question {
     this.description = this.schema['description'];
     this.questionType = this.schema['type'];
 
-    if (this.schema instanceof QuestionRadio || this.schema instanceof QuestionCheckBox) {
+    if (this.schema instanceof QuestionRadio || this.schema instanceof QuestionCheckBox || this.schema instanceof QuestionGrid) {
       this.options = [];
       for (const option of this.schema.options) {
         const _option = new Option();
@@ -392,7 +441,7 @@ export class QuestionOld extends Question {
     this.schema['reference'] = this.reference;
     this.schema['description'] = this.description;
 
-    if (this.schema instanceof QuestionRadio || this.schema instanceof QuestionCheckBox) {
+    if (this.schema instanceof QuestionRadio || this.schema instanceof QuestionCheckBox || this.schema instanceof QuestionGrid) {
       const _options = [];
       this.options.forEach((option, index) => {
         const _option = new QuestionOption();
@@ -409,7 +458,7 @@ export class QuestionOld extends Question {
     } else if (this.schema instanceof QuestionRange) {
       this.schema.range = this.options.length;
       this.max_points = this.schema.max_points = Math.max(...this.options.filter(option => option.points > 0).map(option => option.points), 0);
-    }
+    } 
 
     this._questionSchema = JSON.stringify(this.schema);
     return this._questionSchema;

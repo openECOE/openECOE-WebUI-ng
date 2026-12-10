@@ -1,4 +1,4 @@
-import {Component, OnInit, OnDestroy} from '@angular/core';
+import {Component, OnInit, OnDestroy, TemplateRef, ViewChild} from '@angular/core';
 import {ECOE, Round} from '../../../models';
 import {ActivatedRoute, Router} from '@angular/router';
 import {TranslateService} from '@ngx-translate/core';
@@ -25,6 +25,8 @@ export class StateComponent implements OnInit {
   paused: boolean;
   pauses: { [key: number]: boolean } = {};
   loop: boolean;
+  errorTitleText: string;
+  @ViewChild('errorTitle', { read: TemplateRef, static: true }) errorTitleTpl: TemplateRef<any>;
 
   constructor(private route: ActivatedRoute,
               private translate: TranslateService,
@@ -166,9 +168,10 @@ export class StateComponent implements OnInit {
       .then(result => this.reloadECOE())
       .catch(err => {
         console.warn(err);
+        this.errorTitleText = this.translate.instant('ERROR_ACTION_STATE_PUBLISH');
         this.modalSrv.error({
           nzMask: false,
-          nzTitle: this.translate.instant('ERROR_ACTION_STATE_PUBLISH')
+          nzTitle: this.errorTitleTpl
         });  
       })
       .finally(() => {
@@ -182,9 +185,11 @@ export class StateComponent implements OnInit {
     .then(result => this.reloadECOE())
     .catch(err => {
       console.warn(err);
+      this.errorTitleText = this.translate.instant('ERROR_ACTION_STATE_DRAFT');
       this.modalSrv.error({
         nzMask: false,
-        nzTitle: this.translate.instant('ERROR_ACTION_STATE_DRAFT')
+        nzTitle: this.errorTitleTpl,
+        nzContent: err && err.status === 409 && err.error ? err.error.message : undefined
       });  
     })
     .finally(()=>{

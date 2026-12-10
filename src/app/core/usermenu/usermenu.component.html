@@ -1,14 +1,14 @@
-<a class="user" *ngIf="userData" nz-dropdown [nzDropdownMenu]="menu" nzTrigger="click">
+<a class="user" data-testid="menu-usuario" *ngIf="userData" nz-dropdown [nzDropdownMenu]="menu" nzTrigger="click">
   <i nz-icon nzType="user" nzTheme="outline"></i> 
     {{userData?.user?.name}}
   <i nz-icon nzType="caret-down"></i>
 </a>
 <nz-dropdown-menu #menu="nzDropdownMenu" >
   <ul nz-menu>
-    <li nz-menu-item (click)="goTo('/control-panel')">
+    <li nz-menu-item data-testid="menu-usuario-ajustes" (click)="goTo('/control-panel')">
       {{"SETTINGS" | translate}}
     </li>
-    <li nz-menu-item (click)="logout()">
+    <li nz-menu-item data-testid="menu-usuario-cerrar-sesion" (click)="logout()">
       {{"LOG_OUT" | translate}}
     </li>
   </ul>
