@@ -24,6 +24,10 @@ RUN yarn build --configuration=production --output-path dist
 
 FROM nginx:alpine as ngi
 
+# Versión de la imagen (la pasa la CI desde el tag; develop si se compila a mano).
+ARG OPENECOE_VERSION=develop
+ENV OPENECOE_VERSION=$OPENECOE_VERSION
+
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY .docker/deploy/90-envsubst-on-webui.sh /docker-entrypoint.d/90-envsubst-on-webui.sh
 COPY .docker/nginx.conf  /etc/nginx/conf.d/default.conf
