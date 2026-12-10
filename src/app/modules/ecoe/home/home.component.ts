@@ -147,14 +147,19 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   openDeleteModal(ecoe: ECOE) {
+    if (this.deleting) {
+      return;
+    }
     this.ecoeToDelete = ecoe;
     this.confirmDeleteName = "";
     this.deleteError = null;
-    this.deleting = false;
     this.showDeleteModal = true;
   }
 
   closeDeleteModal() {
+    if (this.deleting) {
+      return;
+    }
     this.showDeleteModal = false;
     this.ecoeToDelete = null;
     this.confirmDeleteName = "";
@@ -178,11 +183,16 @@ export class HomeComponent implements OnInit, OnDestroy {
         () => {
           this.deleting = false;
           this.ecoesDelist = (this.ecoesDelist || []).filter((e) => e.id !== ecoe.id);
-          this.closeDeleteModal();
+          if (this.ecoeToDelete === ecoe) {
+            this.closeDeleteModal();
+          }
           this.message.createSuccessMsg(this.translate.instant("ECOE_DELETED_PERMANENTLY"));
         },
         (err) => {
           this.deleting = false;
+          if (this.ecoeToDelete !== ecoe) {
+            return;
+          }
           this.deleteError = (err && err.error && err.error.message) || this.translate.instant("ERROR_REQUEST_CONTENT");
         }
       );
@@ -290,29 +300,60 @@ export class HomeComponent implements OnInit, OnDestroy {
   }
 
   exportECOE(ecoe: ECOE, archived = false) {
+    if (archived && this.ecoeToDelete === ecoe) {
+      this.deleteError = null;
+    }
     this.apiService
       .getResourceFile("ecoes/" + (archived ? "archive/" : "") + ecoe.id + "/export")
-      .subscribe((results) => {
-        const parsedJson = JSON.parse(new TextDecoder().decode(results as ArrayBuffer));
-        const jsonFile = new Blob([JSON.stringify(parsedJson, null, 2)], { type: 'application/json' });
-        const url = window.URL.createObjectURL(jsonFile);
+      .pipe(takeUntil(this.destroyed$))
+      .subscribe(
+        (results) => {
+          try {
+            const parsedJson = JSON.parse(new TextDecoder().decode(results as ArrayBuffer));
+            const jsonFile = new Blob([JSON.stringify(parsedJson, null, 2)], { type: 'application/json' });
+            const url = window.URL.createObjectURL(jsonFile);
 
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = ecoe.name + '.ecoe';
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = ecoe.name + '.ecoe';
 
-        document.body.appendChild(link);
+            document.body.appendChild(link);
 
-        link.dispatchEvent(
-          new MouseEvent('click', {
-            bubbles: true,
-            cancelable: true,
-            view: window
-          })
-        );
+            link.dispatchEvent(
+              new MouseEvent('click', {
+                bubbles: true,
+                cancelable: true,
+                view: window
+              })
+            );
 
-        document.body.removeChild(link);
-      });
+            document.body.removeChild(link);
+          } catch (e) {
+            this.showExportError(ecoe, archived, null);
+          }
+        },
+        (err) => this.showExportError(ecoe, archived, err)
+      );
+  }
+
+  private showExportError(ecoe: ECOE, archived: boolean, err: any) {
+    let msg: string = err && err.error && err.error.message;
+    // La respuesta se pide como arraybuffer: el cuerpo del error llega sin decodificar
+    if (!msg && err && err.error instanceof ArrayBuffer) {
+      try {
+        msg = JSON.parse(new TextDecoder().decode(err.error)).message;
+      } catch (e) {
+        msg = null;
+      }
+    }
+    msg = msg || this.translate.instant('ERROR_REQUEST_CONTENT');
+    if (archived) {
+      if (this.ecoeToDelete === ecoe) {
+        this.deleteError = msg;
+      }
+    } else {
+      this.message.createErrorMsg(msg);
+    }
   }
 
   cloneECOE(ecoe: ECOE) {

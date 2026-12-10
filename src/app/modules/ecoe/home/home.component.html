@@ -163,6 +163,9 @@
   [(nzVisible)]="showDeleteModal"
   [nzTitle]="'DELETE_ECOE_PERMANENTLY_TITLE' | translate:{ name: ecoeToDelete?.name }"
   [nzFooter]="null"
+  [nzMaskClosable]="!deleting"
+  [nzKeyboard]="!deleting"
+  [nzClosable]="!deleting"
   (nzOnCancel)="closeDeleteModal()"
 >
   <ng-container *nzModalContent>
@@ -186,7 +189,7 @@
       />
       <nz-alert *ngIf="deleteError" data-testid="ecoe-borrar-error" nzType="error" [nzMessage]="deleteError" style="margin-top: 12px"></nz-alert>
       <div style="margin-top: 24px; text-align: right">
-        <button nz-button type="button" (click)="closeDeleteModal()">{{ "CANCEL" | translate }}</button>
+        <button nz-button type="button" [disabled]="deleting" (click)="closeDeleteModal()">{{ "CANCEL" | translate }}</button>
         <button
           nz-button
           type="button"
