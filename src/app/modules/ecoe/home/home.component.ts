@@ -33,6 +33,13 @@ export class HomeComponent implements OnInit, OnDestroy {
   Listed: any;
   Delisted: any;
 
+  // Borrado definitivo de una ECOE archivada
+  showDeleteModal = false;
+  ecoeToDelete: ECOE = null;
+  confirmDeleteName = "";
+  deleting = false;
+  deleteError: string = null;
+
   validateForm!: FormGroup;
   validateFormJSON!: FormGroup;
 
@@ -134,6 +141,53 @@ export class HomeComponent implements OnInit, OnDestroy {
       }
     });
   }
+  get canDeleteArchived(): boolean {
+    const u = this.userService.userData;
+    return !!(u && (u.isAdmin || u.isSuper));
+  }
+
+  openDeleteModal(ecoe: ECOE) {
+    this.ecoeToDelete = ecoe;
+    this.confirmDeleteName = "";
+    this.deleteError = null;
+    this.deleting = false;
+    this.showDeleteModal = true;
+  }
+
+  closeDeleteModal() {
+    this.showDeleteModal = false;
+    this.ecoeToDelete = null;
+    this.confirmDeleteName = "";
+    this.deleteError = null;
+  }
+
+  get deleteConfirmed(): boolean {
+    return !!this.ecoeToDelete && this.confirmDeleteName === this.ecoeToDelete.name;
+  }
+
+  deleteArchivedEcoe() {
+    if (!this.deleteConfirmed || this.deleting) {
+      return;
+    }
+    const ecoe = this.ecoeToDelete;
+    this.deleting = true;
+    this.deleteError = null;
+    this.apiService.deleteArchivedEcoe(ecoe.id)
+      .pipe(takeUntil(this.destroyed$))
+      .subscribe(
+        () => {
+          this.deleting = false;
+          this.ecoesDelist = (this.ecoesDelist || []).filter((e) => e.id !== ecoe.id);
+          this.closeDeleteModal();
+          this.message.createSuccessMsg(this.translate.instant("ECOE_DELETED_PERMANENTLY"));
+        },
+        (err) => {
+          this.deleting = false;
+          this.deleteError = (err && err.error && err.error.message) || this.translate.instant("ERROR_REQUEST_CONTENT");
+        }
+      );
+  }
+
   restoreEcoe(id: string) {
     const body = {
       restore: "restore",
@@ -235,9 +289,9 @@ export class HomeComponent implements OnInit, OnDestroy {
     }
   }
 
-  exportECOE(ecoe: ECOE) {
+  exportECOE(ecoe: ECOE, archived = false) {
     this.apiService
-      .getResourceFile("ecoes/" + ecoe.id + "/export")
+      .getResourceFile("ecoes/" + (archived ? "archive/" : "") + ecoe.id + "/export")
       .subscribe((results) => {
         const parsedJson = JSON.parse(new TextDecoder().decode(results as ArrayBuffer));
         const jsonFile = new Blob([JSON.stringify(parsedJson, null, 2)], { type: 'application/json' });
