@@ -161,46 +161,47 @@
 <nz-modal
   *ngIf="showDeleteModal"
   [(nzVisible)]="showDeleteModal"
-  data-testid="ecoe-borrar-modal"
   [nzTitle]="'DELETE_ECOE_PERMANENTLY_TITLE' | translate:{ name: ecoeToDelete?.name }"
-  [nzFooter]="deleteFooter"
+  [nzFooter]="null"
   (nzOnCancel)="closeDeleteModal()"
 >
   <ng-container *nzModalContent>
-    <p>{{ "DELETE_ECOE_PERMANENTLY_WARNING" | translate }}</p>
-    <p>
-      <button nz-button type="button" data-testid="ecoe-borrar-exportar" (click)="exportECOE(ecoeToDelete, true)">
-        <span nz-icon nzType="download" nzTheme="outline"></span>
-        {{ "EXPORT" | translate }}
-      </button>
-    </p>
-    <p>{{ "DELETE_ECOE_PERMANENTLY_TYPE_NAME" | translate }}</p>
-    <input
-      type="text"
-      nz-input
-      data-testid="ecoe-borrar-nombre"
-      name="confirmDeleteName"
-      [(ngModel)]="confirmDeleteName"
-      [placeholder]="'ECOE_NAME' | translate"
-      (keydown.enter)="deleteArchivedEcoe()"
-    />
-    <nz-alert *ngIf="deleteError" data-testid="ecoe-borrar-error" nzType="error" [nzMessage]="deleteError" style="margin-top: 12px"></nz-alert>
+    <div data-testid="ecoe-borrar-modal">
+      <p>{{ "DELETE_ECOE_PERMANENTLY_WARNING" | translate }}</p>
+      <p>
+        <button nz-button type="button" data-testid="ecoe-borrar-exportar" (click)="exportECOE(ecoeToDelete, true)">
+          <span nz-icon nzType="download" nzTheme="outline"></span>
+          {{ "EXPORT" | translate }}
+        </button>
+      </p>
+      <p>{{ "DELETE_ECOE_PERMANENTLY_TYPE_NAME" | translate }}</p>
+      <input
+        type="text"
+        nz-input
+        data-testid="ecoe-borrar-nombre"
+        name="confirmDeleteName"
+        [(ngModel)]="confirmDeleteName"
+        [placeholder]="'ECOE_NAME' | translate"
+        (keydown.enter)="deleteArchivedEcoe()"
+      />
+      <nz-alert *ngIf="deleteError" data-testid="ecoe-borrar-error" nzType="error" [nzMessage]="deleteError" style="margin-top: 12px"></nz-alert>
+      <div style="margin-top: 24px; text-align: right">
+        <button nz-button type="button" (click)="closeDeleteModal()">{{ "CANCEL" | translate }}</button>
+        <button
+          nz-button
+          type="button"
+          nzType="primary"
+          nzDanger
+          data-testid="ecoe-borrar-confirmar"
+          [disabled]="!deleteConfirmed"
+          [nzLoading]="deleting"
+          (click)="deleteArchivedEcoe()"
+        >
+          {{ "DELETE_ECOE_PERMANENTLY" | translate }}
+        </button>
+      </div>
+    </div>
   </ng-container>
-  <ng-template #deleteFooter>
-    <button nz-button type="button" (click)="closeDeleteModal()">{{ "CANCEL" | translate }}</button>
-    <button
-      nz-button
-      type="button"
-      nzType="primary"
-      nzDanger
-      data-testid="ecoe-borrar-confirmar"
-      [disabled]="!deleteConfirmed"
-      [nzLoading]="deleting"
-      (click)="deleteArchivedEcoe()"
-    >
-      {{ "DELETE_ECOE_PERMANENTLY" | translate }}
-    </button>
-  </ng-template>
 </nz-modal>
 
 <nz-drawer
