@@ -2,6 +2,7 @@ import {Component, Input, OnInit} from '@angular/core';
 import {Answer, AnswerCheckBox, AnswerSchema, Question, QuestionCheckBox, QuestionOption, Station, Student} from '@app/models';
 import {QuestionBaseComponent} from '@app/modules/evaluation/question/question-base/question-base.component';
 import { NzMessageService } from 'ng-zorro-antd/message';
+import {findOwnAnswer} from '../answer-owner';
 import {TranslateService} from '@ngx-translate/core';
 
 class CheckBoxOption {
@@ -73,7 +74,7 @@ export class QuestionCheckboxComponent extends QuestionBaseComponent implements 
       answer.points = _sumPoints;
       (answer.schema as AnswerCheckBox).selected = _cbFiltered.map(optionChecked => ({id_option: optionChecked.option.id_option}));     
 
-      this.answer = await this.saveAnswer(answer).finally();
+      await this.saveAnswer(answer).catch(reason => console.error(reason));
     }
   }
 
@@ -83,7 +84,7 @@ export class QuestionCheckboxComponent extends QuestionBaseComponent implements 
       let _answer = null;
       if (answersList) {
         // console.log(question.id, 'findAnswer for Question:', question, 'in', answersList);
-        _answer = answersList.find(answer => answer.question.equals(this.question));
+        _answer = findOwnAnswer(answersList, questiondesc, this.student, this.station);
         _answer = _answer || await this.createAnswer(questiondesc)
       }
       //this.loading = false;
@@ -94,7 +95,7 @@ export class QuestionCheckboxComponent extends QuestionBaseComponent implements 
       const _answer = new Answer({
         station: this.station,
         student: this.student,
-        questiondesc: this.questiondesc,
+        question: questiondesc,
         schema: new AnswerSchema(questiondesc.schema.type)
       })
   
