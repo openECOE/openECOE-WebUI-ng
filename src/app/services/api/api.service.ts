@@ -26,6 +26,12 @@ export class ApiService {
     return this.http.get<{ manage?: boolean }>(url);
   }
 
+  /** Borra definitivamente una ECOE archivada (`DELETE /ecoes/archive/<id>`). */
+  deleteArchivedEcoe(ecoeId: number | string): Observable<any> {
+    const url = `${environment.API_ROUTE}/${this.apiUrl}/ecoes/archive/${ecoeId}`;
+    return this.http.delete(url);
+  }
+
   removeAnswer(studentId: number, option: Option) {
     const url = `${environment.API_ROUTE}/${this.apiUrl}/students/${studentId}/answers/${option.id}`;
     const options = {
