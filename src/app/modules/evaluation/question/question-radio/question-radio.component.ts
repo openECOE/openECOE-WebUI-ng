@@ -2,6 +2,7 @@ import {Component, Input, OnInit} from '@angular/core';
 import {Answer, AnswerCheckBox, AnswerRadio, QuestionCheckBox, QuestionOption, QuestionRadio, Option, Question, AnswerSchema, Station, Student} from '@app/models';
 import {QuestionBaseComponent} from '@app/modules/evaluation/question/question-base/question-base.component';
 import { NzMessageService } from 'ng-zorro-antd/message';
+import {findOwnAnswer} from '../answer-owner';
 import {TranslateService} from '@ngx-translate/core';
 
 class RadioOption {
@@ -84,7 +85,6 @@ export class QuestionRadioComponent extends QuestionBaseComponent implements OnI
       }
       
       this.saveAnswer(answer)
-        .then(newAnswer => this.answer = newAnswer)
         .catch(reason => console.error(reason));
     }
   }
@@ -95,7 +95,7 @@ export class QuestionRadioComponent extends QuestionBaseComponent implements OnI
       let _answer = null;
       if (answersList) {
         // console.log(question.id, 'findAnswer for Question:', question, 'in', answersList);
-        _answer = answersList.find(answer => answer.question.equals(this.question));
+        _answer = findOwnAnswer(answersList, questiondesc, this.student, this.station);
         _answer = _answer || await this.createAnswer(questiondesc)
       }
       //this.loading = false;
@@ -106,7 +106,7 @@ export class QuestionRadioComponent extends QuestionBaseComponent implements OnI
       const _answer = new Answer({
         station: this.station,
         student: this.student,
-        questiondesc: this.questiondesc,
+        question: questiondesc,
         schema: new AnswerSchema(questiondesc.schema.type)
       })
   

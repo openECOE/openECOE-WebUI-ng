@@ -4,24 +4,32 @@
         *ngSwitchCase="'radio'"
         [questiondesc]="question"
         [question]="_questionSchema"
+        [student]="student"
+        [station]="station"
         [answer]="_questionAnswer">
       </app-question-radio>
       <app-question-checkbox
         *ngSwitchCase="'checkbox'"
         [questiondesc]="question"
         [question]="_questionSchema"
+        [student]="student"
+        [station]="station"
         [answer]="_questionAnswer">
       </app-question-checkbox>
       <app-question-range
         *ngSwitchCase="'range'"
         [questiondesc]="question"
         [question]="_questionSchema"
+        [student]="student"
+        [station]="station"
         [answer]="_questionAnswer">
       </app-question-range>
       <app-question-grid
         *ngSwitchCase="'grid'"
         [questiondesc]="question"
         [question]="_questionSchema"
+        [student]="student"
+        [station]="station"
         [answer]="_questionAnswer">
       </app-question-grid>
   </nz-spin>

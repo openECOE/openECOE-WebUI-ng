@@ -19,9 +19,15 @@
       </ng-template>
     </nz-alert>
 
+    <div *ngIf="answersError" style="text-align: center; margin-bottom: 16px">
+      <button data-testid="evaluacion-reintentar" nz-button nzType="primary" (click)="retryAnswers()">
+        {{'RETRY' | translate}}
+      </button>
+    </div>
+
     <ng-container *ngIf="questionsByQblock && currentStudent.student.id">
       <ng-container *ngFor="let qblock of this.questionsByQblock; let i = index">
-        <nz-spin [nzSpinning]="isSpinning">
+        <nz-spin [nzSpinning]="isSpinning" [class.answers-loading]="isSpinning || !currentStudent.answers">
           <nz-list
             [nzDataSource]="qblock.questions"
             nzBordered
